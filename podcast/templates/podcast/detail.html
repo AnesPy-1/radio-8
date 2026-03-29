@@ -1,0 +1,101 @@
+﻿{% extends "base.html" %}
+{% block title %}{{ episode.title }} - {{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}
+{% block meta_description %}{{ episode.description|truncatewords:26 }}{% endblock %}
+{% block og_title %}{{ episode.title }}{% endblock %}
+{% block og_description %}{{ episode.description|truncatewords:26 }}{% endblock %}
+{% block content %}
+<section class="section section--detail">
+    <div class="container">
+        <a class="breadcrumb" href="{% url 'episodes' %}">بازگشت به اپیزودها →</a>
+        <div
+            class="detail"
+            data-episode
+            data-episode-id="{{ episode.pk }}"
+            data-title="{{ episode.title }}"
+            data-audio="{{ episode.audio_file.url }}"
+            data-cover="{{ episode.cover_image.url }}"
+            data-link="{% url 'episode_detail' episode.pk %}"
+            data-podcast="{{ site_setting.site_title|default:"رادیو ۸" }}"
+        >
+            <div class="detail__media">
+                <img src="{{ episode.cover_image.url }}" alt="{{ episode.title }}" loading="lazy" decoding="async" />
+            </div>
+            <div class="detail__content">
+                <div class="detail__meta">
+                    <span class="js-date" data-date="{{ episode.created_at|date:"c" }}">{{ episode.created_at|date:"j F Y" }}</span>
+                    {% if episode.duration_display %}<span>{{ episode.duration_display }}</span>{% endif %}
+                    <span>{{ episode.view_count_display }} بازدید</span>
+                    <span>{{ episode.play_count_display }} پخش</span>
+                </div>
+                <h1>{{ episode.title }}</h1>
+                <p>{{ episode.description }}</p>
+                <div class="detail__actions">
+                    <button class="btn btn--primary btn--sm detail__play js-episode-play" type="button">پخش</button>
+                    <a class="btn btn--ghost btn--sm" href="{% url 'episodes' %}">بازگشت به لیست</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--comments" id="comments">
+    <div class="container">
+        <div class="comments">
+            <div class="comments__header">
+                <div>
+                    <p class="eyebrow">دیدگاه‌ها</p>
+                    <h2>نظر شما درباره این اپیزود؟</h2>
+                </div>
+                <span class="comment__count">{{ comments|length }} نظر</span>
+            </div>
+
+            {% if comments %}
+                <ul class="comment-list" aria-label="دیدگاه‌های تایید شده">
+                    {% for comment in comments %}
+                        <li class="comment">
+                            <div class="comment__meta">
+                                <span class="comment__author">{{ comment.name }}</span>
+                                <span class="comment__date js-date" data-date="{{ comment.created_at|date:"c" }}">{{ comment.created_at|date:"j F Y" }}</span>
+                            </div>
+                            <p class="comment__body">{{ comment.body|linebreaksbr }}</p>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="comment__empty">هنوز دیدگاهی ثبت نشده؛ اولین نفر باشید.</p>
+            {% endif %}
+
+            <div class="comment__form-card">
+                <h3>ارسال دیدگاه</h3>
+                <p class="comment__hint">فقط نام و متن کافی است. پس از تایید مدیر منتشر می‌شود.</p>
+                <form method="post" class="comment-form">
+                    {% csrf_token %}
+                    {% if comment_form.non_field_errors %}
+                        <div class="form__errors">{{ comment_form.non_field_errors }}</div>
+                    {% endif %}
+                    <div class="form__grid">
+                        <label class="field">
+                            <span>نام</span>
+                            {{ comment_form.name }}
+                            {% if comment_form.name.errors %}
+                                <small class="field__error">{{ comment_form.name.errors|join:", " }}</small>
+                            {% endif %}
+                        </label>
+                    </div>
+                    <label class="field">
+                        <span>متن دیدگاه</span>
+                        {{ comment_form.body }}
+                        {% if comment_form.body.errors %}
+                            <small class="field__error">{{ comment_form.body.errors|join:", " }}</small>
+                        {% endif %}
+                    </label>
+                    <div class="comment-form__actions">
+                        <button class="btn btn--primary" type="submit">ارسال دیدگاه</button>
+                        <span class="comment-form__note">کامنت شما بعد از بررسی منتشر می‌شود.</span>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

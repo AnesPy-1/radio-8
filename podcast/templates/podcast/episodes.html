@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}اپیزودها - {{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}
+{% block meta_description %}فهرست کامل اپیزودهای پادکست {{ site_setting.site_title|default:"رادیو ۸" }}.{% endblock %}
+{% block content %}
+<section class="section" id="episodes">
+    <div class="container">
+        <div class="section__header">
+            <h2>اپیزودها</h2>
+        </div>
+        <div class="episode-grid">
+            {% for episode in page_obj %}
+                <article
+                    class="episode-card"
+                    data-episode
+                    data-episode-id="{{ episode.pk }}"
+                    data-title="{{ episode.title }}"
+                    data-audio="{{ episode.audio_file.url }}"
+                    data-cover="{{ episode.cover_image.url }}"
+                    data-link="{% url 'episode_detail' episode.pk %}"
+                    data-podcast="{{ site_setting.site_title|default:"رادیو ۸" }}"
+                >
+                    <div class="episode-card__media">
+                        <a href="{% url 'episode_detail' episode.pk %}" class="episode-card__image-link">
+                            <img src="{{ episode.cover_image.url }}" alt="{{ episode.title }}" loading="lazy" decoding="async" {% if forloop.first %}fetchpriority="high"{% endif %} />
+                        </a>
+                    </div>
+                    <div class="episode-card__body">
+                        <div class="episode-card__meta">
+                            {% if episode.duration_display %}
+                                <span class="episode-card__duration">{{ episode.duration_display }}</span>
+                            {% endif %}
+                            <span class="episode-card__date js-date" data-date="{{ episode.created_at|date:"c" }}">
+                                {{ episode.created_at|date:"j F Y" }}
+                            </span>
+                            <span class="episode-card__stat episode-card__stat--view">{{ episode.view_count_display }} بازدید</span>
+                            <span class="episode-card__stat episode-card__stat--play">{{ episode.play_count_display }} پخش</span>
+                        </div>
+                        <h3><a href="{% url 'episode_detail' episode.pk %}">{{ episode.title }}</a></h3>
+                        <p>{{ episode.description|truncatewords:22 }}</p>
+                        <div class="episode-card__controls">
+                            <button class="btn btn--ghost btn--sm" type="button" onclick="location.href='{% url 'episode_detail' episode.pk %}'">جزئیات</button>
+                            <button class="btn btn--primary btn--sm js-episode-play" type="button" aria-label="پخش اپیزود">پخش</button>
+                        </div>
+                    </div>
+                </article>
+            {% empty %}
+                <p>اپیزودی برای نمایش وجود ندارد. بعداً دوباره سر بزنید.</p>
+            {% endfor %}
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+            <nav class="pagination" aria-label="Episode pages">
+                {% if page_obj.has_previous %}
+                    <a class="pagination__link" href="?page={{ page_obj.previous_page_number }}">قبلی</a>
+                {% endif %}
+                <span class="pagination__current">صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+                {% if page_obj.has_next %}
+                    <a class="pagination__link" href="?page={{ page_obj.next_page_number }}">بعدی</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,125 @@
+﻿{% load static %}
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="is-loading">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}{{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}اپیزودهای پادکست رادیو ۸ و داستان‌های شنیدنی.{% endblock %}" />
+    <meta property="og:title" content="{% block og_title %}{{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}" />
+    <meta property="og:description" content="{% block og_description %}اپیزودهای پادکست رادیو ۸ و داستان‌های شنیدنی.{% endblock %}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="{% if site_setting.banner_image %}{{ site_setting.banner_image.url }}{% endif %}" />
+    {% if site_setting.logo %}
+        <link rel="icon" href="{{ site_setting.logo.url }}" />
+        <link rel="apple-touch-icon" href="{{ site_setting.logo.url }}" />
+    {% endif %}
+    <link rel="stylesheet" href="{% static "css/style.css" %}" />
+    <link rel="stylesheet" href="{% static "css/player.css" %}" />
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+    <div class="preloader js-preloader" role="status" aria-live="polite" aria-label="در حال بارگذاری">
+        <div class="preloader__spinner" aria-hidden="true"></div>
+    </div>
+    <div class="page-orb page-orb--one"></div>
+    <div class="page-orb page-orb--two"></div>
+    <header class="navbar">
+        <div class="container navbar__inner">
+            <a class="navbar__brand" href="/">
+                {% if site_setting.logo %}
+                    <img src="{{ site_setting.logo.url }}" alt="Radio 8 logo" class="navbar__logo" loading="lazy" decoding="async" />
+                {% endif %}
+                <span class="navbar__title">{{ site_setting.site_title|default:"رادیو ۸" }}</span>
+            </a>
+            <nav class="navbar__nav">
+                <a class="navbar__link" href="/">خانه</a>
+                <a class="navbar__link" href="{% url 'episodes' %}">اپیزودها</a>
+            </nav>
+        </div>
+    </header>
+
+    {% if messages %}
+        <div class="flash-stack" aria-live="polite">
+            {% for message in messages %}
+                <div class="flash flash--{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main class="page-main">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container footer__inner">
+            <div class="footer__meta">
+                <a class="footer__credit" href="https://t.me/AnesPy" target="_blank" rel="noopener">made with ❤️ by @AnesPy</a>
+                <span class="footer__copy">© 2026 Radio 8. All rights reserved.</span>
+            </div>
+        </div>
+    </footer>
+
+    <div class="pod-player is-empty js-pod-player" data-podcast="{{ site_setting.site_title|default:"رادیو ۸" }}">
+        <div class="pod-player__mini js-player-mini" role="button" tabindex="0" aria-label="باز کردن پخش‌کننده">
+            <div class="pod-player__mini-media">
+                <img class="pod-player__mini-cover js-cover-mini" src="" alt="" />
+            </div>
+            <div class="pod-player__mini-info">
+                <div class="pod-player__mini-title js-title-mini">اپیزودی انتخاب نشده</div>
+                <div class="pod-player__mini-subtitle js-podcast-mini"></div>
+            </div>
+            <button class="pod-player__mini-close js-player-hide js-mini-control" type="button" aria-label="بستن پخش‌کننده">×</button>
+            <button class="pod-player__mini-btn js-mini-control js-toggle" type="button" aria-label="پخش یا توقف">
+                <span class="pod-player__icon-play" aria-hidden="true"></span>
+            </button>
+            <div class="pod-player__mini-progress js-mini-control">
+                <div class="pod-player__bar js-seek" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+                    <span class="pod-player__progress js-progress"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="pod-player__drawer js-player-drawer" aria-hidden="true">
+            <div class="pod-player__panel">
+                <button class="pod-player__close js-player-close" type="button" aria-label="بستن پخش‌کننده">×</button>
+                <div class="pod-player__cover">
+                    <img class="pod-player__cover-image js-cover-full" src="" alt="" />
+                </div>
+                <div class="pod-player__titles">
+                    <div class="pod-player__episode js-title-full">اپیزودی انتخاب نشده</div>
+                    <div class="pod-player__podcast js-podcast-full"></div>
+                </div>
+
+                <div class="pod-player__timeline">
+                    <span class="pod-player__time js-current">0:00</span>
+                    <div class="pod-player__bar js-seek" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+                        <span class="pod-player__progress js-progress"></span>
+                    </div>
+                    <span class="pod-player__time js-duration">0:00</span>
+                </div>
+
+                <div class="pod-player__controls">
+                    <button class="pod-player__control js-backward" type="button" aria-label="۱۵ ثانیه عقب">-15</button>
+                    <button class="pod-player__control pod-player__control--play js-toggle" type="button" aria-label="پخش یا توقف">
+                        <span class="pod-player__icon-play" aria-hidden="true"></span>
+                    </button>
+                    <button class="pod-player__control js-forward" type="button" aria-label="۱۵ ثانیه جلو">+15</button>
+                </div>
+
+                <div class="pod-player__actions">
+                    <button class="pod-player__chip js-speed" type="button" aria-label="سرعت پخش">1x</button>
+                    <div class="pod-player__volume">
+                        <input class="pod-player__slider js-volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="صدا" />
+                    </div>
+                    <button class="pod-player__chip js-share" type="button">اشتراک</button>
+                </div>
+                <div class="pod-player__meta js-loading">در حال بارگذاری...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static "js/main.js" %}" defer></script>
+    <script src="{% static "js/player.js" %}" defer></script>
+</body>
+</html>

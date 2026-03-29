@@ -1,0 +1,150 @@
+﻿from datetime import timedelta
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
+from django.db import models
+from django.utils import timezone
+from .validators import AudioFileSizeValidator
+
+
+class SiteSetting(models.Model):
+    site_title = models.CharField("عنوان سایت", max_length=120, default="رادیو ۸")
+    banner_image = models.ImageField("بنر سایت", upload_to="site/", blank=True, null=True)
+    banner_text = models.TextField(
+        "متن بنر",
+        blank=True,
+        default="داستان‌های تازه، ریتم‌های آرام، و صداهای فکرشده.",
+    )
+    logo = models.ImageField("لوگو", upload_to="site/", blank=True, null=True)
+
+    class Meta:
+        verbose_name = "تنظیمات سایت"
+        verbose_name_plural = "تنظیمات سایت"
+
+    def clean(self):
+        super().clean()
+        if not self.pk and SiteSetting.objects.exists():
+            raise ValidationError("Only one SiteSetting instance is allowed.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    @classmethod
+    def get_solo(cls):
+        setting = cls.objects.first()
+        if setting:
+            return setting
+        return cls.objects.create(site_title="رادیو ۸")
+
+    def __str__(self):
+        return self.site_title
+
+
+class Episode(models.Model):
+    title = models.CharField("عنوان", max_length=200)
+    description = models.TextField("توضیحات")
+    audio_file = models.FileField(
+        "فایل صوتی",
+        upload_to="episodes/audio/",
+        validators=[
+            FileExtensionValidator(["mp3", "wav", "m4a", "ogg", "aac"]),
+            AudioFileSizeValidator(),
+        ],
+    )
+    cover_image = models.ImageField("کاور", upload_to="episodes/covers/")
+    created_at = models.DateTimeField("تاریخ ایجاد", default=timezone.now)
+    duration = models.DurationField("مدت زمان", blank=True, null=True)
+    play_count = models.PositiveIntegerField("تعداد پخش", default=0)
+    view_count = models.PositiveIntegerField("تعداد بازدید", default=0)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "اپیزود"
+        verbose_name_plural = "اپیزودها"
+
+    def save(self, *args, **kwargs):
+        if not self.duration:
+            self.duration = self._auto_duration() or self.duration
+        return super().save(*args, **kwargs)
+
+    def _auto_duration(self):
+        try:
+            from mutagen import File as MutagenFile
+        except Exception:
+            return None
+
+        if not self.audio_file:
+            return None
+
+        try:
+            audio = MutagenFile(self.audio_file)
+            if audio and audio.info and getattr(audio.info, "length", None):
+                return timedelta(seconds=int(audio.info.length))
+        except Exception:
+            return None
+        return None
+
+    @property
+    def duration_display(self):
+        if not self.duration:
+            return ""
+        total_seconds = int(self.duration.total_seconds())
+        minutes, seconds = divmod(total_seconds, 60)
+        hours, minutes = divmod(minutes, 60)
+        if hours:
+            return f"{hours:d}:{minutes:02d}:{seconds:02d}"
+        return f"{minutes:d}:{seconds:02d}"
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def play_count_display(self):
+        count = self.play_count or 0
+        if count < 1000:
+            return str(count)
+        value = count / 1000
+        formatted = f"{value:.1f}".rstrip("0").rstrip(".")
+        return f"{formatted}k"
+
+    @property
+    def view_count_display(self):
+        count = self.view_count or 0
+        if count < 1000:
+            return str(count)
+        value = count / 1000
+        formatted = f"{value:.1f}".rstrip("0").rstrip(".")
+        return f"{formatted}k"
+
+
+class Comment(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "در انتظار"
+        APPROVED = "approved", "تایید شده"
+        REJECTED = "rejected", "رد شده"
+
+    episode = models.ForeignKey(
+        Episode, on_delete=models.CASCADE, related_name="comments", verbose_name="اپیزود"
+    )
+    name = models.CharField("نام", max_length=120)
+    body = models.TextField("متن دیدگاه")
+    status = models.CharField(
+        "وضعیت",
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    created_at = models.DateTimeField("تاریخ ایجاد", auto_now_add=True)
+    updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "دیدگاه"
+        verbose_name_plural = "دیدگاه‌ها"
+
+    def __str__(self):
+        return f"{self.name} روی {self.episode.title}"
+
+    @property
+    def is_public(self):
+        return self.status == self.Status.APPROVED
