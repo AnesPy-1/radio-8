@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}حمایت مالی - {{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}
+{% block meta_description %}راه‌های حمایت مالی از {{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}
+{% block content %}
+<section class="section section--donation">
+    <div class="container donation">
+        <div>
+            <p class="eyebrow">حمایت مالی</p>
+            <h1>از رادیو ۸ حمایت کنید</h1>
+            <p class="donation__lead">{{ site_setting.donation_message|default:"اگر از پادکست لذت می‌برید، حمایت شما دلگرم‌کننده است." }}</p>
+
+            {% if site_setting.donation_card_number %}
+                <div class="donation__card">
+                    <div class="donation__card-number" id="donation-card">{{ site_setting.donation_card_number }}</div>
+                    {% if site_setting.donation_card_owner %}
+                        <div class="donation__card-owner">به نام {{ site_setting.donation_card_owner }}</div>
+                    {% endif %}
+                    <button class="btn btn--primary js-copy-card" type="button" data-target="#donation-card">کپی شماره کارت</button>
+                    <span class="donation__hint js-copy-hint" aria-live="polite"></span>
+                </div>
+            {% else %}
+                <p class="donation__empty">اطلاعات کارت هنوز ثبت نشده است.</p>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

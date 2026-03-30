@@ -1,0 +1,10 @@
+<li class="comment" data-comment-id="{{ comment.pk }}">
+    <div class="comment__meta">
+        <span class="comment__author">{{ comment.name }}</span>
+        <span class="comment__date js-date" data-date="{{ comment.created_at|date:"c" }}">{{ comment.created_at|date:"j F Y" }}</span>
+        {% if request.user.is_staff %}
+            <button class="comment__delete js-comment-delete" type="button" data-delete-url="{% url 'comment_delete' comment.pk %}">حذف</button>
+        {% endif %}
+    </div>
+    <p class="comment__body">{{ comment.body|linebreaksbr }}</p>
+</li>

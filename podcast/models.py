@@ -15,6 +15,24 @@ class SiteSetting(models.Model):
         default="داستان‌های تازه، ریتم‌های آرام، و صداهای فکرشده.",
     )
     logo = models.ImageField("لوگو", upload_to="site/", blank=True, null=True)
+    donation_card_number = models.CharField(
+        "شماره کارت",
+        max_length=24,
+        blank=True,
+        help_text="شماره کارت برای حمایت مالی",
+    )
+    donation_card_owner = models.CharField(
+        "نام صاحب کارت",
+        max_length=120,
+        blank=True,
+        help_text="نام درج‌شده روی کارت",
+    )
+    donation_message = models.CharField(
+        "متن دعوت به حمایت",
+        max_length=240,
+        blank=True,
+        default="اگر از پادکست لذت می‌برید، حمایت شما دلگرم‌کننده است.",
+    )
 
     class Meta:
         verbose_name = "تنظیمات سایت"
@@ -132,7 +150,7 @@ class Comment(models.Model):
         "وضعیت",
         max_length=20,
         choices=Status.choices,
-        default=Status.PENDING,
+        default=Status.APPROVED,
     )
     created_at = models.DateTimeField("تاریخ ایجاد", auto_now_add=True)
     updated_at = models.DateTimeField("آخرین تغییر", auto_now=True)
@@ -148,3 +166,22 @@ class Comment(models.Model):
     @property
     def is_public(self):
         return self.status == self.Status.APPROVED
+
+
+class Rating(models.Model):
+    episode = models.ForeignKey(
+        Episode,
+        on_delete=models.CASCADE,
+        related_name="ratings",
+        verbose_name="اپیزود",
+    )
+    score = models.PositiveSmallIntegerField("امتیاز", choices=[(i, i) for i in range(1, 6)])
+    created_at = models.DateTimeField("تاریخ ثبت", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "امتیاز"
+        verbose_name_plural = "امتیازها"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.episode.title} - {self.score}"

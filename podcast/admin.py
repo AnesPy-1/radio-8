@@ -1,7 +1,7 @@
 ﻿from django.contrib import admin
 from django.contrib import messages
 
-from .models import Comment, Episode, SiteSetting
+from .models import Comment, Episode, Rating, SiteSetting
 
 admin.site.site_header = "پنل مدیریت پادکست رادیو ۸"
 admin.site.site_title = "مدیریت رادیو ۸"
@@ -10,8 +10,27 @@ admin.site.index_title = "کنترل رادیو ۸"
 
 @admin.register(SiteSetting)
 class SiteSettingAdmin(admin.ModelAdmin):
-    list_display = ["site_title", "has_banner", "has_logo"]
+    list_display = [
+        "site_title",
+        "has_banner",
+        "has_logo",
+        "donation_card_number",
+        "donation_card_owner",
+    ]
     search_fields = ["site_title"]
+    fieldsets = (
+        ("عمومی", {"fields": ("site_title", "banner_text", "banner_image", "logo")}),
+        (
+            "حمایت مالی",
+            {
+                "fields": (
+                    "donation_message",
+                    "donation_card_number",
+                    "donation_card_owner",
+                )
+            },
+        ),
+    )
 
     def has_banner(self, obj):
         return bool(obj.banner_image)
@@ -73,3 +92,11 @@ class CommentAdmin(admin.ModelAdmin):
             self.message_user(request, f"{updated} دیدگاه رد شد.", messages.WARNING)
 
     reject_comments.short_description = "رد دیدگاه‌های انتخاب‌شده"
+
+
+@admin.register(Rating)
+class RatingAdmin(admin.ModelAdmin):
+    list_display = ["episode", "score", "created_at"]
+    list_filter = ["score", "created_at", "episode"]
+    search_fields = ["episode__title"]
+    ordering = ["-created_at"]

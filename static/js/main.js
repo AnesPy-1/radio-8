@@ -162,8 +162,11 @@ players.forEach((player) => {
     });
 });
 
-const dateNodes = Array.from(document.querySelectorAll(".js-date"));
-if (dateNodes.length > 0) {
+const formatDates = (nodes) => {
+    const dateNodes = Array.from(nodes || []);
+    if (dateNodes.length === 0) {
+        return;
+    }
     const formatter = new Intl.DateTimeFormat("fa-IR", {
         year: "numeric",
         month: "long",
@@ -179,7 +182,9 @@ if (dateNodes.length > 0) {
             node.textContent = formatter.format(parsed);
         }
     });
-}
+};
+
+formatDates(document.querySelectorAll(".js-date"));
 
 const preloader = document.querySelector(".js-preloader");
 if (preloader) {
@@ -226,5 +231,249 @@ if (flashes.length > 0) {
                 flash.remove();
             }
         }, 5100);
+    });
+}
+
+const getCookie = (name) => {
+    const value = document.cookie
+        .split(";")
+        .map((cookie) => cookie.trim())
+        .find((cookie) => cookie.startsWith(`${name}=`));
+    if (!value) return null;
+    return decodeURIComponent(value.split("=").slice(1).join("="));
+};
+
+const commentForms = Array.from(document.querySelectorAll(".js-comment-form"));
+if (commentForms.length > 0) {
+    commentForms.forEach((form) => {
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const submitBtn = form.querySelector('[type="submit"]');
+            const note = form.querySelector(".js-comment-note");
+            let list = document.querySelector("#comment-list");
+            const url = form.getAttribute("action") || window.location.href;
+            const formData = new FormData(form);
+            const csrfToken = getCookie("csrftoken");
+
+            if (submitBtn) {
+                submitBtn.disabled = true;
+            }
+            if (note) {
+                note.textContent = "در حال ارسال...";
+            }
+
+            fetch(url, {
+                method: "POST",
+                headers: {
+                    ...(csrfToken ? { "X-CSRFToken": csrfToken } : {}),
+                    "X-Requested-With": "XMLHttpRequest",
+                },
+                body: formData,
+                credentials: "same-origin",
+            })
+                .then((res) => res.json())
+                .then((data) => {
+                    if (!data || !data.success) {
+                        throw data;
+                    }
+                    if (!list) {
+                        const wrapper = form.closest(".comments");
+                        list = document.createElement("ul");
+                        list.id = "comment-list";
+                        list.className = "comment-list";
+                        if (wrapper) {
+                            const emptyState = wrapper.querySelector(".comment__empty");
+                            if (emptyState) emptyState.remove();
+                            const formCard = wrapper.querySelector(".comment__form-card");
+                            wrapper.insertBefore(list, formCard);
+                        }
+                    }
+                    if (list && data.html) {
+                        list.insertAdjacentHTML("afterbegin", data.html);
+                        const newest = list.querySelector(".comment");
+                        if (newest) {
+                            formatDates(newest.querySelectorAll(".js-date"));
+                            const delBtn = newest.querySelector(".js-comment-delete");
+                            if (delBtn) {
+                                attachDeleteHandler(delBtn);
+                            }
+                        }
+                    }
+                    if (data.count !== undefined) {
+                        const countNode = document.querySelector(".js-comment-count");
+                        if (countNode) {
+                            countNode.textContent = `${data.count} نظر`;
+                        }
+                    }
+                    form.reset();
+                    if (note) {
+                        note.textContent = "دیدگاه شما منتشر شد.";
+                    }
+                })
+                .catch((err) => {
+                    if (note) {
+                        note.textContent = err && err.errors ? "لطفاً خطاها را بررسی کنید." : "ارسال ناموفق بود.";
+                    }
+                })
+                .finally(() => {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                    }
+                });
+        });
+    });
+}
+
+const attachDeleteHandler = (btn) => {
+    if (!btn || btn.dataset.bound === "1") return;
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", () => {
+        const url = btn.dataset.deleteUrl;
+        const item = btn.closest(".comment");
+        const csrfToken = getCookie("csrftoken");
+        if (!url || !item) return;
+
+        btn.disabled = true;
+        fetch(url, {
+            method: "POST",
+            headers: {
+                ...(csrfToken ? { "X-CSRFToken": csrfToken } : {}),
+                "X-Requested-With": "XMLHttpRequest",
+            },
+            credentials: "same-origin",
+        })
+            .then((res) => res.json())
+            .then((data) => {
+                if (!data || !data.success) {
+                    throw data;
+                }
+                item.remove();
+                const countNode = document.querySelector(".js-comment-count");
+                if (countNode) {
+                    const current = Number(countNode.textContent.replace(/\D/g, "")) || 1;
+                    const next = Math.max(current - 1, 0);
+                    countNode.textContent = `${next} نظر`;
+                }
+            })
+            .catch(() => {
+                btn.disabled = false;
+            });
+    });
+};
+
+document.querySelectorAll(".js-comment-delete").forEach(attachDeleteHandler);
+
+const ratingModal = document.querySelector(".js-rating-modal");
+const ratingOpen = document.querySelector(".js-open-rating");
+if (ratingModal && ratingOpen) {
+    const closeButtons = Array.from(ratingModal.querySelectorAll(".js-rating-close"));
+    const submitBtn = ratingModal.querySelector(".js-rating-submit");
+    const note = ratingModal.querySelector(".js-rating-note");
+    const stars = Array.from(ratingModal.querySelectorAll(".js-rating-star"));
+    const summaryAvg = document.querySelector(".js-rating-average");
+    const summaryCount = document.querySelector(".js-rating-count");
+    const rateUrl = ratingModal.dataset.rateUrl || ratingOpen.dataset.rateUrl;
+    let selectedScore = 5;
+
+    const setScore = (score) => {
+        selectedScore = score;
+        stars.forEach((star) => {
+            const value = Number(star.dataset.score);
+            star.classList.toggle("is-active", value <= score);
+        });
+    };
+
+    setScore(5);
+
+    const openModal = () => {
+        ratingModal.classList.add("is-open");
+        ratingModal.setAttribute("aria-hidden", "false");
+    };
+
+    const closeModal = () => {
+        ratingModal.classList.remove("is-open");
+        ratingModal.setAttribute("aria-hidden", "true");
+    };
+
+    ratingOpen.addEventListener("click", openModal);
+    closeButtons.forEach((btn) => btn.addEventListener("click", closeModal));
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            closeModal();
+        }
+    });
+
+    stars.forEach((star) => {
+        star.addEventListener("click", () => {
+            const value = Number(star.dataset.score);
+            if (Number.isInteger(value)) {
+                setScore(value);
+            }
+        });
+    });
+
+    if (submitBtn) {
+        submitBtn.addEventListener("click", () => {
+            if (!rateUrl) return;
+            const csrfToken = getCookie("csrftoken");
+            const formData = new FormData();
+            formData.append("score", String(selectedScore));
+            submitBtn.disabled = true;
+            if (note) {
+                note.textContent = "در حال ثبت...";
+            }
+            fetch(rateUrl, {
+                method: "POST",
+                headers: {
+                    ...(csrfToken ? { "X-CSRFToken": csrfToken } : {}),
+                    "X-Requested-With": "XMLHttpRequest",
+                },
+                body: formData,
+                credentials: "same-origin",
+            })
+                .then((res) => res.json())
+                .then((data) => {
+                    if (!data || !data.success) {
+                        throw data;
+                    }
+                    if (summaryAvg) {
+                        summaryAvg.textContent = data.average;
+                    }
+                    if (summaryCount) {
+                        summaryCount.textContent = `${data.count} رای`;
+                    }
+                    if (note) {
+                        note.textContent = "ممنون! امتیاز شما ثبت شد.";
+                    }
+                    setTimeout(closeModal, 500);
+                })
+                .catch((err) => {
+                    if (note) {
+                        note.textContent = (err && err.error) || "خطا در ثبت امتیاز";
+                    }
+                })
+                .finally(() => {
+                    submitBtn.disabled = false;
+                });
+        });
+    }
+}
+
+const copyButtons = Array.from(document.querySelectorAll(".js-copy-card"));
+if (copyButtons.length > 0) {
+    copyButtons.forEach((btn) => {
+        btn.addEventListener("click", async () => {
+            const targetSelector = btn.dataset.target;
+            const target = targetSelector ? document.querySelector(targetSelector) : null;
+            const hint = btn.parentElement ? btn.parentElement.querySelector(".js-copy-hint") : null;
+            const text = target ? target.textContent.trim() : "";
+            if (!text) return;
+            try {
+                await navigator.clipboard.writeText(text);
+                if (hint) hint.textContent = "کپی شد";
+            } catch (err) {
+                if (hint) hint.textContent = "کپی نشد";
+            }
+        });
     });
 }

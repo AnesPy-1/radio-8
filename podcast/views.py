@@ -1,13 +1,15 @@
 ﻿from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
+from django.db.models import Avg, Count, F
 from django.http import JsonResponse
 from django.core.paginator import Paginator
-from django.db.models import F
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.decorators.http import require_POST
+from django.template.loader import render_to_string
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 
 from .forms import CommentForm
-from .models import Comment, Episode
+from .models import Comment, Episode, Rating
 
 
 EPISODES_PER_PAGE = 6
@@ -50,21 +52,10 @@ def episode_detail(request, pk):
     Episode.objects.filter(pk=episode.pk).update(view_count=F("view_count") + 1)
     episode.refresh_from_db(fields=["view_count"])
     comments = episode.comments.filter(status=Comment.Status.APPROVED)
-
-    if request.method == "POST":
-        form = CommentForm(request.POST)
-        if form.is_valid():
-            comment = form.save(commit=False)
-            comment.episode = episode
-            comment.status = Comment.Status.PENDING
-            comment.save()
-            messages.info(
-                request,
-                "دیدگاه شما در صف انتشار قرار گرفت. بعد از تایید مدیر نمایش داده می‌شود.",
-            )
-            return redirect(f"{request.path}#comments")
-    else:
-        form = CommentForm()
+    rating_stats = episode.ratings.aggregate(avg=Avg("score"), count=Count("id"))
+    rating_avg = rating_stats.get("avg") or 0
+    rating_count = rating_stats.get("count") or 0
+    form = CommentForm()
 
     return render(
         request,
@@ -73,6 +64,8 @@ def episode_detail(request, pk):
             "episode": episode,
             "comments": comments,
             "comment_form": form,
+            "rating_avg": round(rating_avg, 2) if rating_avg else 0,
+            "rating_count": rating_count,
         },
     )
 
@@ -84,3 +77,62 @@ def episode_play(request, pk):
     Episode.objects.filter(pk=episode.pk).update(play_count=F("play_count") + 1)
     episode.refresh_from_db(fields=["play_count"])
     return JsonResponse({"play_count": episode.play_count})
+
+
+@require_POST
+def comment_create(request, pk):
+    episode = get_object_or_404(Episode, pk=pk)
+    form = CommentForm(request.POST)
+    if form.is_valid():
+        comment = form.save(commit=False)
+        comment.episode = episode
+        comment.status = Comment.Status.APPROVED
+        comment.save()
+        html = render_to_string(
+            "podcast/partials/comment_item.html",
+            {"comment": comment, "request": request},
+        )
+        count = episode.comments.filter(status=Comment.Status.APPROVED).count()
+        response = {"success": True, "html": html, "count": count}
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse(response)
+        messages.success(request, "دیدگاه شما ثبت شد.")
+        return redirect("episode_detail", pk=pk)
+    if request.headers.get("x-requested-with") == "XMLHttpRequest":
+        return JsonResponse({"success": False, "errors": form.errors}, status=400)
+    messages.error(request, "ارسال دیدگاه ناموفق بود.")
+    return redirect("episode_detail", pk=pk)
+
+
+@staff_member_required
+@require_POST
+def comment_delete(request, pk):
+    comment = get_object_or_404(Comment, pk=pk)
+    comment.delete()
+    return JsonResponse({"success": True})
+
+
+@require_POST
+def submit_rating(request, pk):
+    episode = get_object_or_404(Episode, pk=pk)
+    try:
+        score = int(request.POST.get("score"))
+    except (TypeError, ValueError):
+        return JsonResponse({"success": False, "error": "امتیاز نامعتبر است."}, status=400)
+
+    if score < 1 or score > 5:
+        return JsonResponse({"success": False, "error": "امتیاز باید بین ۱ تا ۵ باشد."}, status=400)
+
+    Rating.objects.create(episode=episode, score=score)
+    stats = episode.ratings.aggregate(avg=Avg("score"), count=Count("id"))
+    return JsonResponse(
+        {
+            "success": True,
+            "average": round(stats.get("avg") or 0, 2),
+            "count": stats.get("count") or 0,
+        }
+    )
+
+
+def donation(request):
+    return render(request, "podcast/donation.html")

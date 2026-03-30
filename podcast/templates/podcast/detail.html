@@ -46,19 +46,22 @@
                     <p class="eyebrow">دیدگاه‌ها</p>
                     <h2>نظر شما درباره این اپیزود؟</h2>
                 </div>
-                <span class="comment__count">{{ comments|length }} نظر</span>
+                <div class="comments__summary">
+                    <span class="comment__count js-comment-count">{{ comments|length }} نظر</span>
+                    <div class="rating-card" data-rate-url="{% url 'submit_rating' episode.pk %}">
+                        <div class="rating-card__value">
+                            <span class="rating-card__score js-rating-average">{{ rating_avg|floatformat:1 }}</span>
+                            <small class="rating-card__count js-rating-count">{{ rating_count|default:0 }} رای</small>
+                        </div>
+                        <button class="btn btn--primary btn--sm js-open-rating" type="button">ثبت امتیاز</button>
+                    </div>
+                </div>
             </div>
 
             {% if comments %}
-                <ul class="comment-list" aria-label="دیدگاه‌های تایید شده">
+                <ul class="comment-list" aria-label="دیدگاه‌های تایید شده" id="comment-list">
                     {% for comment in comments %}
-                        <li class="comment">
-                            <div class="comment__meta">
-                                <span class="comment__author">{{ comment.name }}</span>
-                                <span class="comment__date js-date" data-date="{{ comment.created_at|date:"c" }}">{{ comment.created_at|date:"j F Y" }}</span>
-                            </div>
-                            <p class="comment__body">{{ comment.body|linebreaksbr }}</p>
-                        </li>
+                        {% include "podcast/partials/comment_item.html" %}
                     {% endfor %}
                 </ul>
             {% else %}
@@ -67,8 +70,8 @@
 
             <div class="comment__form-card">
                 <h3>ارسال دیدگاه</h3>
-                <p class="comment__hint">فقط نام و متن کافی است. پس از تایید مدیر منتشر می‌شود.</p>
-                <form method="post" class="comment-form">
+                <p class="comment__hint">فقط نام و متن کافی است. کامنت بلافاصله منتشر می‌شود.</p>
+                <form method="post" class="comment-form js-comment-form" action="{% url 'comment_create' episode.pk %}" novalidate>
                     {% csrf_token %}
                     {% if comment_form.non_field_errors %}
                         <div class="form__errors">{{ comment_form.non_field_errors }}</div>
@@ -91,11 +94,31 @@
                     </label>
                     <div class="comment-form__actions">
                         <button class="btn btn--primary" type="submit">ارسال دیدگاه</button>
-                        <span class="comment-form__note">کامنت شما بعد از بررسی منتشر می‌شود.</span>
+                        <span class="comment-form__note js-comment-note" aria-live="polite"></span>
                     </div>
                 </form>
             </div>
         </div>
     </div>
 </section>
+
+<div class="modal js-rating-modal" data-rate-url="{% url 'submit_rating' episode.pk %}" aria-hidden="true" role="dialog" aria-label="ثبت امتیاز">
+    <div class="modal__backdrop js-rating-close" tabindex="-1"></div>
+    <div class="modal__dialog" role="document">
+        <button class="modal__close js-rating-close" type="button" aria-label="بستن">×</button>
+        <h3>ثبت امتیاز برای {{ episode.title }}</h3>
+        <p class="modal__hint">از ۱ تا ۵ چه امتیازی می‌دهید؟</p>
+        <div class="rating-stars" role="radiogroup" aria-label="امتیاز بین ۱ تا ۵">
+            <button type="button" class="rating-star js-rating-star" data-score="1" aria-label="۱ ستاره">★</button>
+            <button type="button" class="rating-star js-rating-star" data-score="2" aria-label="۲ ستاره">★</button>
+            <button type="button" class="rating-star js-rating-star" data-score="3" aria-label="۳ ستاره">★</button>
+            <button type="button" class="rating-star js-rating-star" data-score="4" aria-label="۴ ستاره">★</button>
+            <button type="button" class="rating-star js-rating-star" data-score="5" aria-label="۵ ستاره">★</button>
+        </div>
+        <div class="modal__actions">
+            <button class="btn btn--primary js-rating-submit" type="button">ثبت امتیاز</button>
+            <span class="modal__note js-rating-note" aria-live="polite"></span>
+        </div>
+    </div>
+</div>
 {% endblock %}
