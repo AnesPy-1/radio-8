@@ -54,9 +54,31 @@
 
     <footer class="footer">
         <div class="container footer__inner">
+            <div class="footer__brand">
+                {% if site_setting.logo %}
+                    <img src="{{ site_setting.logo.url }}" alt="لوگو رادیو ۸" class="footer__logo" loading="lazy" decoding="async">
+                {% endif %}
+                <div>
+                    <div class="footer__title">{{ site_setting.site_title|default:"رادیو ۸" }}</div>
+                    <p class="footer__tagline">پادکست داستان‌ها و تجربه‌های شنیدنی با حال و هوای فارسی.</p>
+                </div>
+            </div>
+            <div class="footer__links">
+                <span class="footer__heading">دسترسی سریع</span>
+                <a href="/">خانه</a>
+                <a href="{% url 'episodes' %}">اپیزودها</a>
+                <a href="{% url 'donation' %}">حمایت مالی</a>
+            </div>
+            <div class="footer__contact">
+                <span class="footer__heading">ارتباط</span>
+                <a href="https://t.me/AnesPy" target="_blank" rel="noopener">تلگرام</a>
+                <a href="https://instagram.com" target="_blank" rel="noopener">اینستاگرام</a>
+            </div>
             <div class="footer__meta">
-                <a class="footer__credit" href="https://t.me/AnesPy" target="_blank" rel="noopener">made with ❤️ by @AnesPy</a>
-                <span class="footer__copy">© 2026 Radio 8. All rights reserved.</span>
+                {% if site_setting.show_credit %}
+                    <a class="footer__credit" href="https://t.me/AnesPy" target="_blank" rel="noopener">ساخته شده با ❤️ توسط @AnesPy</a>
+                {% endif %}
+                <span class="footer__copy">{{ site_setting.copyright_text|default:"© 2026 Radio 8. همه حقوق محفوظ است." }}</span>
             </div>
         </div>
     </footer>

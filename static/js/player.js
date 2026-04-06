@@ -79,19 +79,17 @@
             localStorage.removeItem(playbackStateKey);
             return;
         }
-        localStorage.setItem(
-            playbackStateKey,
-            JSON.stringify({
-                id: currentEpisode.id,
-                time: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
-                isPlaying: !audio.paused,
-                title: currentEpisode.title,
-                podcast: currentEpisode.podcast,
-                audio: currentEpisode.audio,
-                cover: currentEpisode.cover,
-                link: currentEpisode.link,
-            })
-        );
+        const payload = {
+            id: currentEpisode.id,
+            time: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+            isPlaying: !audio.paused,
+            title: currentEpisode.title,
+            podcast: currentEpisode.podcast,
+            audio: currentEpisode.audio,
+            cover: currentEpisode.cover,
+            link: currentEpisode.link,
+        };
+        localStorage.setItem(playbackStateKey, JSON.stringify(payload));
     };
 
     const setPlayingState = (isPlaying) => {
@@ -419,7 +417,11 @@
     audio.addEventListener("timeupdate", () => {
         updateProgress();
         const now = Date.now();
-        if (currentEpisode && now - lastSave > 3000) {
+        if (
+            currentEpisode &&
+            now - lastSave > 3000 &&
+            (!Number.isFinite(audio.duration) || audio.currentTime < audio.duration - 0.8)
+        ) {
             lastSave = now;
             localStorage.setItem(storageKey(currentEpisode.id), String(audio.currentTime));
             persistState();
@@ -453,6 +455,9 @@
 
     let stallTimer = null;
     audio.addEventListener("waiting", () => {
+        if (Number.isFinite(audio.duration) && audio.currentTime >= audio.duration - 0.5) {
+            return; // نزدیک پایان، ری‌لود نکن
+        }
         setLoadingState(true);
         setStatus("در حال بافر...", false);
         if (stallTimer) {
@@ -484,16 +489,18 @@
     });
 
     audio.addEventListener("ended", () => {
-        setPlayingState(false);
-        persistState();
-        updateProgress();
-        if (!currentEpisode) return;
-        const currentIndex = episodes.findIndex((episode) => episode.id === currentEpisode.id);
-        if (currentIndex >= 0 && currentIndex < episodes.length - 1) {
-            const nextEpisode = episodes[currentIndex + 1];
-            applyEpisode(nextEpisode);
-            void safePlay();
+        if (stallTimer) {
+            window.clearTimeout(stallTimer);
+            stallTimer = null;
         }
+        setPlayingState(false);
+        audio.currentTime = 0;
+        updateProgress();
+        if (currentEpisode) {
+            localStorage.removeItem(storageKey(currentEpisode.id));
+            persistState();
+        }
+        setStatus("پخش اپیزود تمام شد.");
     });
 
     document.addEventListener("keydown", (event) => {

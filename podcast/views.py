@@ -1,11 +1,13 @@
 ﻿from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Avg, Count, F
+from django.core.cache import cache
 from django.http import JsonResponse
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.cache import cache_page
 from django.views.decorators.http import require_POST
 
 from .forms import CommentForm
@@ -15,6 +17,7 @@ from .models import Comment, Episode, Rating
 EPISODES_PER_PAGE = 6
 
 
+@cache_page(60 * 60)  # 1 hour
 def home(request):
     episodes = Episode.objects.all()
     latest_episode = episodes.first()
@@ -32,6 +35,7 @@ def home(request):
     )
 
 
+@cache_page(60 * 60)  # 1 hour
 def episodes(request):
     episodes_qs = Episode.objects.all()
     paginator = Paginator(episodes_qs, EPISODES_PER_PAGE)
@@ -47,6 +51,7 @@ def episodes(request):
     )
 
 
+@cache_page(60 * 60)  # 1 hour
 def episode_detail(request, pk):
     episode = get_object_or_404(Episode, pk=pk)
     Episode.objects.filter(pk=episode.pk).update(view_count=F("view_count") + 1)
@@ -94,6 +99,7 @@ def comment_create(request, pk):
         )
         count = episode.comments.filter(status=Comment.Status.APPROVED).count()
         response = {"success": True, "html": html, "count": count}
+        cache.clear()  # invalidate cached pages so new comment appears
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
             return JsonResponse(response)
         messages.success(request, "دیدگاه شما ثبت شد.")
@@ -109,6 +115,7 @@ def comment_create(request, pk):
 def comment_delete(request, pk):
     comment = get_object_or_404(Comment, pk=pk)
     comment.delete()
+    cache.clear()  # ensure cached pages drop removed comment
     return JsonResponse({"success": True})
 
 
@@ -125,6 +132,7 @@ def submit_rating(request, pk):
 
     Rating.objects.create(episode=episode, score=score)
     stats = episode.ratings.aggregate(avg=Avg("score"), count=Count("id"))
+    cache.clear()  # let cached detail page reflect new rating counts
     return JsonResponse(
         {
             "success": True,
@@ -134,5 +142,6 @@ def submit_rating(request, pk):
     )
 
 
+@cache_page(60 * 60 * 24)  # 24 hours
 def donation(request):
     return render(request, "podcast/donation.html")

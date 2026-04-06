@@ -1,7 +1,11 @@
 ﻿from django.contrib import admin
 from django.contrib import messages
 
-from .models import Comment, Episode, Rating, SiteSetting
+from django.urls import path, reverse
+from django.http import FileResponse, Http404
+from django.utils.html import format_html
+from django.utils.translation import gettext_lazy as _
+from .models import Comment, Episode, Rating, SiteSetting, BackupArchive
 
 admin.site.site_header = "پنل مدیریت پادکست رادیو ۸"
 admin.site.site_title = "مدیریت رادیو ۸"
@@ -27,6 +31,8 @@ class SiteSettingAdmin(admin.ModelAdmin):
                     "donation_message",
                     "donation_card_number",
                     "donation_card_owner",
+                    "copyright_text",
+                    "show_credit",
                 )
             },
         ),
@@ -100,3 +106,42 @@ class RatingAdmin(admin.ModelAdmin):
     list_filter = ["score", "created_at", "episode"]
     search_fields = ["episode__title"]
     ordering = ["-created_at"]
+
+
+@admin.register(BackupArchive)
+class BackupArchiveAdmin(admin.ModelAdmin):
+    list_display = ["filename", "created_at", "size_mb", "password_display", "download_link"]
+    readonly_fields = ["file", "password", "created_at", "size_bytes"]
+    ordering = ["-created_at"]
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom = [
+            path(
+                "<int:pk>/download/",
+                self.admin_site.admin_view(self.download_backup),
+                name="podcast_backup_download",
+            )
+        ]
+        return custom + urls
+
+    def password_display(self, obj):
+        return format_html("<code>{}</code>", obj.password)
+
+    password_display.short_description = "رمز فایل"
+
+    def download_link(self, obj):
+        url = reverse("admin:podcast_backup_download", args=[obj.pk])
+        return format_html('<a class="button" href="{}">دانلود</a>', url)
+
+    download_link.short_description = "دانلود"
+
+    def download_backup(self, request, pk):
+        try:
+            backup = BackupArchive.objects.get(pk=pk)
+        except BackupArchive.DoesNotExist:
+            raise Http404("Backup not found")
+        if not backup.file or not backup.file.path:
+            raise Http404("File missing")
+        response = FileResponse(open(backup.file.path, "rb"), as_attachment=True, filename=backup.filename)
+        return response

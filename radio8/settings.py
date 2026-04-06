@@ -4,7 +4,7 @@ import os
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-secret-key")
-DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
+DEBUG = True
 
 allowed_hosts = os.getenv("DJANGO_ALLOWED_HOSTS", "").strip()
 if allowed_hosts:
@@ -94,6 +94,29 @@ STATICFILES_STORAGE = "django.contrib.staticfiles.storage.ManifestStaticFilesSto
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Sessions: keep admin logins stable by storing them in the database
+SESSION_ENGINE = "django.contrib.sessions.backends.db"
+SESSION_COOKIE_AGE = 60 * 60 * 12  # 12 hours active session
+SESSION_SAVE_EVERY_REQUEST = True
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 MAX_AUDIO_FILE_SIZE_MB = int(os.getenv("MAX_AUDIO_FILE_SIZE_MB", "100"))
+
+# Caching: file-based to keep memory low; per-view timeouts are set in views.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+        "LOCATION": BASE_DIR / ".cache",
+        "TIMEOUT": None,  # rely on per-view/per-call timeouts
+        "OPTIONS": {"MAX_ENTRIES": 10000},
+    }
+}
+
+# Default cache TTLs (seconds)
+CACHE_TTL_SHORT = 60 * 60          # 1 hour
+CACHE_TTL_LONG = 60 * 60 * 24      # 24 hours
+
+# Backups
+BACKUP_ROOT = BASE_DIR / "BACKUPS"
+BACKUP_KEEP_COUNT = int(os.getenv("BACKUP_KEEP_COUNT", "7"))

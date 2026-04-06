@@ -1,9 +1,15 @@
 ﻿from datetime import timedelta
+from pathlib import Path
+
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.core.files.storage import FileSystemStorage
 from django.utils import timezone
 from .validators import AudioFileSizeValidator
+
+backup_storage = FileSystemStorage(location=settings.BACKUP_ROOT)
 
 
 class SiteSetting(models.Model):
@@ -32,6 +38,17 @@ class SiteSetting(models.Model):
         max_length=240,
         blank=True,
         default="اگر از پادکست لذت می‌برید، حمایت شما دلگرم‌کننده است.",
+    )
+    copyright_text = models.CharField(
+        "متن کپی‌رایت",
+        max_length=240,
+        blank=True,
+        default="© 2026 رادیو ۸. همه حقوق محفوظ است.",
+    )
+    show_credit = models.BooleanField(
+        "نمایش تگ سازنده",
+        default=True,
+        help_text="اگر فعال باشد تگ «ساخته شده با ❤️ ...» در فوتر نمایش داده می‌شود.",
     )
 
     class Meta:
@@ -185,3 +202,27 @@ class Rating(models.Model):
 
     def __str__(self):
         return f"{self.episode.title} - {self.score}"
+
+
+class BackupArchive(models.Model):
+    file = models.FileField("فایل بکاپ", storage=backup_storage, upload_to="")
+    password = models.CharField("رمز فایل", max_length=64)
+    created_at = models.DateTimeField("تاریخ ایجاد", auto_now_add=True)
+    size_bytes = models.BigIntegerField("حجم (بایت)")
+
+    class Meta:
+        verbose_name = "بکاپ"
+        verbose_name_plural = "بکاپ‌ها"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return Path(self.file.name).name
+
+    @property
+    def filename(self):
+        return Path(self.file.name).name
+
+    def size_mb(self):
+        return round(self.size_bytes / (1024 * 1024), 2)
+
+    size_mb.short_description = "حجم (MB)"
