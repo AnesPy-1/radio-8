@@ -81,7 +81,18 @@ players.forEach((player) => {
         if (rect.width <= 0) {
             return;
         }
-        const ratio = (clientX - rect.left) / rect.width;
+        
+        // Support for RTL layouts
+        const isRTL = document.documentElement.dir === 'rtl' || 
+                     window.getComputedStyle(document.documentElement).direction === 'rtl';
+        
+        let ratio;
+        if (isRTL) {
+            ratio = (rect.right - clientX) / rect.width;
+        } else {
+            ratio = (clientX - rect.left) / rect.width;
+        }
+        
         audio.currentTime = Math.min(Math.max(ratio, 0), 1) * audio.duration;
     };
 
@@ -114,7 +125,20 @@ players.forEach((player) => {
         if (rect.width <= 0) {
             return;
         }
-        const delta = (seekStartX - event.clientX) / rect.width;
+        
+        // Support for RTL layouts
+        const isRTL = document.documentElement.dir === 'rtl' || 
+                     window.getComputedStyle(document.documentElement).direction === 'rtl';
+        
+        let delta;
+        if (isRTL) {
+            // For RTL: negative movement = forward in time
+            delta = (seekStartX - event.clientX) / rect.width;
+        } else {
+            // For LTR: positive movement = forward in time
+            delta = (event.clientX - seekStartX) / rect.width;
+        }
+        
         const nextTime = seekStartTime + delta * audio.duration;
         audio.currentTime = Math.min(Math.max(nextTime, 0), audio.duration);
     });
@@ -459,6 +483,48 @@ if (ratingModal && ratingOpen) {
     }
 }
 
+// Render rating stars with minimum 3 stars
+const ratingStarsContainers = document.querySelectorAll(".js-rating-stars");
+ratingStarsContainers.forEach((container) => {
+    const ratingCard = container.closest(".rating-card");
+    if (!ratingCard) return;
+    
+    const ratingValue = parseFloat(ratingCard.dataset.rating) || 0;
+    // Ensure minimum rating is 3
+    const displayRating = Math.max(ratingValue, 3);
+    const maxStars = 5;
+    
+    // Clear existing stars
+    container.innerHTML = "";
+    
+    // Create 5 stars with partial fill support
+    for (let i = 1; i <= maxStars; i++) {
+        const star = document.createElement("span");
+        star.className = "rating-star";
+        
+        if (i <= displayRating) {
+            // Full star
+            if (i <= Math.floor(displayRating)) {
+                // No class needed for full star
+            } else {
+                // Half star
+                star.classList.add("rating-star--half");
+            }
+        } else {
+            // Empty star
+            star.classList.add("rating-star--empty");
+        }
+        
+        container.appendChild(star);
+    }
+    
+    // Add rating text next to stars
+    const textSpan = document.createElement("span");
+    textSpan.className = "rating-text";
+    textSpan.textContent = `${displayRating.toFixed(1)} از 5`;
+    container.parentElement.insertBefore(textSpan, container.nextSibling);
+});
+
 const copyButtons = Array.from(document.querySelectorAll(".js-copy-card"));
 if (copyButtons.length > 0) {
     copyButtons.forEach((btn) => {
@@ -477,3 +543,87 @@ if (copyButtons.length > 0) {
         });
     });
 }
+const mobileMenuToggle = document.querySelector(".js-navbar-toggle");
+const mobileMenu = document.querySelector(".js-mobile-menu");
+const mobileMenuClose = document.querySelector(".js-mobile-menu-close");
+const mobileMenuBackdrop = document.querySelector(".js-mobile-menu-backdrop");
+const mobileMenuPanel = mobileMenu ? mobileMenu.querySelector(".navbar__mobile-panel") : null;
+const mobileMenuLinks = mobileMenu ? Array.from(mobileMenu.querySelectorAll(".navbar__mobile-nav .navbar__link")) : [];
+
+if (mobileMenu && mobileMenuToggle) {
+    let isMobileMenuOpen = false;
+
+    const setMobileMenuState = (nextState) => {
+        if (isMobileMenuOpen === nextState) return;
+        isMobileMenuOpen = nextState;
+        mobileMenu.classList.toggle("is-open", nextState);
+        mobileMenu.setAttribute("aria-hidden", nextState ? "false" : "true");
+        mobileMenuToggle.setAttribute("aria-expanded", nextState ? "true" : "false");
+        mobileMenuToggle.classList.toggle("is-active", nextState);
+        document.body.classList.toggle("scroll-lock", nextState);
+        if (nextState && mobileMenuPanel) {
+            mobileMenuPanel.focus({ preventScroll: true });
+        }
+    };
+
+    const closeMobileMenu = () => setMobileMenuState(false);
+    const toggleMobileMenu = () => setMobileMenuState(!isMobileMenuOpen);
+
+    mobileMenuToggle.addEventListener("click", toggleMobileMenu);
+    mobileMenuClose?.addEventListener("click", closeMobileMenu);
+    mobileMenuBackdrop?.addEventListener("click", closeMobileMenu);
+    mobileMenuLinks.forEach((link) => link.addEventListener("click", closeMobileMenu));
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && isMobileMenuOpen) {
+            closeMobileMenu();
+        }
+    });
+}
+
+
+
+// Eitaa Mini App BackButton Support
+// Initialize BackButton for Eitaa mini app integration
+if (typeof Eitaa !== 'undefined' && Eitaa.WebApp && Eitaa.WebApp.BackButton) {
+    const backButton = Eitaa.WebApp.BackButton;
+    
+    // Set default visibility
+    backButton.isVisible = false;
+    
+    // Show back button when navigating to nested pages
+    const showBackButton = () => {
+        if (backButton.show && typeof backButton.show === 'function') {
+            backButton.show();
+        }
+    };
+    
+    // Hide back button on main page
+    const hideBackButton = () => {
+        if (backButton.hide && typeof backButton.hide === 'function') {
+            backButton.hide();
+        }
+    };
+    
+    // Handle back button clicks
+    const handleBackButtonClick = () => {
+        // Navigate back to home or previous page
+        if (history.length > 1) {
+            window.history.back();
+        } else {
+            window.location.href = '/';
+        }
+    };
+    
+    // Register back button event handler
+    if (backButton.onClick && typeof backButton.onClick === 'function') {
+        backButton.onClick(handleBackButtonClick);
+    } else if (Eitaa.WebApp.onEvent && typeof Eitaa.WebApp.onEvent === 'function') {
+        Eitaa.WebApp.onEvent('backButtonClicked', handleBackButtonClick);
+    }
+    
+    // Show back button for non-home pages
+    if (window.location.pathname !== '/' && window.location.pathname !== '') {
+        showBackButton();
+    }
+}
+

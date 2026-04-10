@@ -18,6 +18,8 @@ class SiteSettingAdmin(admin.ModelAdmin):
         "site_title",
         "has_banner",
         "has_logo",
+        "has_bale",
+        "has_eitaa",
         "donation_card_number",
         "donation_card_owner",
     ]
@@ -32,7 +34,17 @@ class SiteSettingAdmin(admin.ModelAdmin):
                     "donation_card_number",
                     "donation_card_owner",
                     "copyright_text",
-                    "show_credit",
+                )
+            },
+        ),
+        (
+            "شبکه‌ها",
+            {
+                "fields": (
+                    "bale_url",
+                    "bale_logo",
+                    "eitaa_url",
+                    "eitaa_logo",
                 )
             },
         ),
@@ -44,10 +56,20 @@ class SiteSettingAdmin(admin.ModelAdmin):
     def has_logo(self, obj):
         return bool(obj.logo)
 
+    def has_bale(self, obj):
+        return bool(obj.bale_url)
+
+    def has_eitaa(self, obj):
+        return bool(obj.eitaa_url)
+
     has_banner.boolean = True
     has_logo.boolean = True
+    has_bale.boolean = True
+    has_eitaa.boolean = True
     has_banner.short_description = "بنر دارد"
     has_logo.short_description = "لوگو دارد"
+    has_bale.short_description = "لینک بله"
+    has_eitaa.short_description = "لینک ایتا"
 
     def has_add_permission(self, request):
         if SiteSetting.objects.exists():

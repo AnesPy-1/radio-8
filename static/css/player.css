@@ -504,6 +504,7 @@
         grid-template-areas:
             "media info play"
             "media info play"
+            "close close close"
             "progress progress progress";
     }
 
@@ -518,7 +519,12 @@
     }
 
     .pod-player__mini-close {
-        display: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        grid-area: close;
+        justify-self: start;
+        margin-top: 2px;
     }
 
     .pod-player__actions {

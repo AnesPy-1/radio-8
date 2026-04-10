@@ -17,7 +17,8 @@ from .models import Comment, Episode, Rating
 EPISODES_PER_PAGE = 6
 
 
-@cache_page(60 * 60)  # 1 hour
+# Cache with a new key prefix so template changes show immediately
+@cache_page(60 * 60, key_prefix="home_v2")  # 1 hour
 def home(request):
     episodes = Episode.objects.all()
     latest_episode = episodes.first()
@@ -145,3 +146,94 @@ def submit_rating(request, pk):
 @cache_page(60 * 60 * 24)  # 24 hours
 def donation(request):
     return render(request, "podcast/donation.html")
+
+
+from django.http import HttpResponse
+from django.urls import reverse
+
+
+def sitemap(request):
+    """Generate XML sitemap for SEO"""
+    from django.contrib.sites.shortcuts import get_current_site
+    
+    site = get_current_site(request)
+    domain = f"https://{site.domain}" if not request.is_secure() else f"https://{site.domain}"
+    
+    urls = []
+    
+    # Add home page with highest priority
+    urls.append({
+        "url": reverse("home"),
+        "changefreq": "daily",
+        "priority": "1.0",
+    })
+    
+    # Add episodes list page
+    urls.append({
+        "url": reverse("episodes"),
+        "changefreq": "daily",
+        "priority": "0.9",
+    })
+    
+    # Add donation page
+    urls.append({
+        "url": reverse("donation"),
+        "changefreq": "monthly",
+        "priority": "0.8",
+    })
+    
+    # Add all episode detail pages
+    episodes = Episode.objects.all()
+    for episode in episodes:
+        urls.append({
+            "url": reverse("episode_detail", kwargs={"pk": episode.pk}),
+            "changefreq": "monthly",
+            "priority": "0.7",
+            "lastmod": episode.created_at.isoformat(),
+        })
+    
+    # Build XML
+    xml_parts = ['<?xml version="1.0" encoding="UTF-8"?>']
+    xml_parts.append('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">')
+    
+    for url_info in urls:
+        xml_parts.append("  <url>")
+        full_url = domain + url_info["url"]
+        xml_parts.append(f"    <loc>{full_url}</loc>")
+        if "lastmod" in url_info:
+            xml_parts.append(f"    <lastmod>{url_info['lastmod']}</lastmod>")
+        xml_parts.append(f"    <changefreq>{url_info['changefreq']}</changefreq>")
+        xml_parts.append(f"    <priority>{url_info['priority']}</priority>")
+        xml_parts.append("  </url>")
+    
+    xml_parts.append("</urlset>")
+    
+    return HttpResponse("\n".join(xml_parts), content_type="application/xml")
+
+
+def robots_txt(request):
+    """Generate robots.txt for SEO"""
+    content = """# رادیو ۸ SEO Robots Configuration
+User-agent: *
+Allow: /
+Allow: /episodes/
+Allow: /donate/
+Allow: /admin/
+Disallow: /admin/login/
+
+# Sitemaps
+Sitemap: https://radio8.local/sitemap.xml
+
+# Crawl-delay to be respectful
+Crawl-delay: 1
+
+# Specific rules for search engines
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 0
+
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 1
+"""
+    return HttpResponse(content, content_type="text/plain")

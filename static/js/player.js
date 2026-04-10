@@ -234,8 +234,18 @@
         if (rect.width <= 0 || !Number.isFinite(audio.duration) || audio.duration <= 0) {
             return;
         }
-        const ratio = (clientX - rect.left) / rect.width;
-        audio.currentTime = Math.min(Math.max(ratio, 0), 1) * audio.duration;
+
+        const isRTL =
+            document.documentElement.dir === "rtl" ||
+            window.getComputedStyle(document.documentElement).direction === "rtl";
+
+        let ratio = (clientX - rect.left) / rect.width;
+        if (isRTL) {
+            ratio = 1 - ratio; // invert for RTL so right edge is start
+        }
+        ratio = Math.min(Math.max(ratio, 0), 1);
+
+        audio.currentTime = ratio * audio.duration;
     };
 
     const bindSeekBar = (seekBar) => {

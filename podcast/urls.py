@@ -11,4 +11,7 @@ urlpatterns = [
     path("comments/<int:pk>/delete/", views.comment_delete, name="comment_delete"),
     path("episodes/<int:pk>/rate/", views.submit_rating, name="submit_rating"),
     path("donate/", views.donation, name="donation"),
+    # SEO URLs
+    path("sitemap.xml", views.sitemap, name="sitemap"),
+    path("robots.txt", views.robots_txt, name="robots"),
 ]

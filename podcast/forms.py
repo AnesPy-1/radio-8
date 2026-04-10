@@ -8,13 +8,13 @@ class CommentForm(forms.ModelForm):
         model = Comment
         fields = ["name", "body"]
         labels = {
-            "name": "نام",
+            "name": "نام و نام خانوادگی",
             "body": "متن دیدگاه",
         }
         widgets = {
             "name": forms.TextInput(
                 attrs={
-                    "placeholder": "نام شما",
+                    "placeholder": "نام و نام خانوادگی شما",
                     "class": "field__input",
                     "autocomplete": "name",
                     "required": True,

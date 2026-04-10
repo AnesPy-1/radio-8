@@ -48,9 +48,10 @@
                 </div>
                 <div class="comments__summary">
                     <span class="comment__count js-comment-count">{{ comments|length }} نظر</span>
-                    <div class="rating-card" data-rate-url="{% url 'submit_rating' episode.pk %}">
+                    <div class="rating-card" data-rate-url="{% url 'submit_rating' episode.pk %}" data-rating="{{ rating_avg|floatformat:1 }}" data-count="{{ rating_count|default:0 }}">
                         <div class="rating-card__value">
-                            <span class="rating-card__score js-rating-average">{{ rating_avg|floatformat:1 }}</span>
+                            <div class="rating-stars js-rating-stars"></div>
+                            <span class="rating-text js-rating-text"></span>
                             <small class="rating-card__count js-rating-count">{{ rating_count|default:0 }} رای</small>
                         </div>
                         <button class="btn btn--primary btn--sm js-open-rating" type="button">ثبت امتیاز</button>
@@ -121,4 +122,37 @@
         </div>
     </div>
 </div>
+{% endblock %}
+{% block extra_scripts %}
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const backButton = window.Eitaa?.WebApp?.BackButton;
+            if (!backButton) {
+                return;
+            }
+
+            const homeUrl = "{% url 'home' %}";
+            const navigateHome = () => {
+                window.location.href = homeUrl;
+            };
+
+            if (typeof backButton.show === "function") {
+                backButton.show();
+            }
+
+            if (typeof backButton.setBackButtonCallback === "function") {
+                backButton.setBackButtonCallback(navigateHome);
+            } else if (typeof backButton.onClick === "function") {
+                backButton.onClick(navigateHome);
+            } else if (window.Eitaa?.WebApp?.onEvent) {
+                window.Eitaa.WebApp.onEvent("backButtonClicked", navigateHome);
+            }
+
+            window.addEventListener("pagehide", () => {
+                if (typeof backButton.offClick === "function") {
+                    backButton.offClick(navigateHome);
+                }
+            });
+        });
+    </script>
 {% endblock %}

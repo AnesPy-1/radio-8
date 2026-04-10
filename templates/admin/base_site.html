@@ -1,22 +1,7 @@
 {% extends "admin/base.html" %}
-{% load static %}
 
-{% block title %}مدیریت رادیو ۸{% endblock %}
-
-{% block extrastyle %}
-{{ block.super }}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.003/dist/font-face.min.css">
-<link rel="stylesheet" href="{% static 'css/admin-custom.css' %}">
-{% endblock %}
+{% block title %}رادیو ۸ | مدیریت{% endblock %}
 
 {% block branding %}
-<h1 id="site-name">
-    <a href="{% url 'admin:index' %}">داشبورد رادیو ۸</a>
-</h1>
-{% endblock %}
-
-{% block nav-global %}
-<div class="admin-support">
-    <span>پشتیبانی: support@radio8.local</span>
-</div>
+<div id="site-name">رادیو ۸</div>
 {% endblock %}

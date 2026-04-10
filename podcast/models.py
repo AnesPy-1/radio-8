@@ -50,6 +50,32 @@ class SiteSetting(models.Model):
         default=True,
         help_text="اگر فعال باشد تگ «ساخته شده با ❤️ ...» در فوتر نمایش داده می‌شود.",
     )
+    eitaa_logo = models.ImageField(
+        "لوگو ایتا",
+        upload_to="site/",
+        blank=True,
+        null=True,
+        help_text="لوگو ایتا برای نمایش در فوتر",
+    )
+    bale_logo = models.ImageField(
+        "لوگو بله",
+        upload_to="site/",
+        blank=True,
+        null=True,
+        help_text="لوگو بله برای نمایش در فوتر",
+    )
+    eitaa_url = models.URLField(
+        "لینک ایتا",
+        blank=True,
+        default="https://eitaa.com",
+        help_text="لینک کانال ایتا",
+    )
+    bale_url = models.URLField(
+        "لینک بله",
+        blank=True,
+        default="https://bale.app",
+        help_text="لینک کانال بله",
+    )
 
     class Meta:
         verbose_name = "تنظیمات سایت"
@@ -61,6 +87,8 @@ class SiteSetting(models.Model):
             raise ValidationError("Only one SiteSetting instance is allowed.")
 
     def save(self, *args, **kwargs):
+        # نگه می‌داریم که کرِدیت همیشه فعال بماند و از ادمین تغییر نکند
+        self.show_credit = True
         self.full_clean()
         return super().save(*args, **kwargs)
 
