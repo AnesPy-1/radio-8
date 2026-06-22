@@ -4,6 +4,12 @@
         return;
     }
 
+    /* FIX 2: use a real audio element and direct icon toggles */
+    const audio = document.getElementById("audio-element");
+    if (!audio) {
+        return;
+    }
+
     const mini = root.querySelector(".js-player-mini");
     const drawer = root.querySelector(".js-player-drawer");
     const closeBtn = root.querySelector(".js-player-close");
@@ -25,9 +31,10 @@
     const backwardBtn = root.querySelector(".js-backward");
     const forwardBtn = root.querySelector(".js-forward");
     const metaMessage = root.querySelector(".pod-player__meta");
+    const playIcons = [document.getElementById("play-icon-mini"), document.getElementById("play-icon-full")].filter(Boolean);
+    const pauseIcons = [document.getElementById("pause-icon-mini"), document.getElementById("pause-icon-full")].filter(Boolean);
 
-    const audio = new Audio();
-    audio.preload = "metadata";
+    audio.preload = "auto";
     audio.crossOrigin = "anonymous";
 
     const storageKey = (id) => `radio8:position:${id}`;
@@ -35,10 +42,12 @@
     const playbackStateKey = "radio8:playback";
 
     const speedOptions = [1, 1.5, 2];
+    const warmedUrls = new Set();
     let speedIndex = 0;
     let currentEpisode = null;
     let lastSave = 0;
     let pendingSeek = null;
+    let requestedSeekTime = null;
 
     const getCookie = (name) => {
         const value = document.cookie
@@ -96,6 +105,16 @@
         root.classList.toggle("is-playing", isPlaying);
     };
 
+    const syncPlayIcons = () => {
+        const isPaused = audio.paused;
+        playIcons.forEach((icon) => {
+            icon.style.display = isPaused ? "inline-block" : "none";
+        });
+        pauseIcons.forEach((icon) => {
+            icon.style.display = isPaused ? "none" : "inline-block";
+        });
+    };
+
     const setLoadingState = (isLoading) => {
         root.classList.toggle("is-loading", isLoading);
     };
@@ -120,10 +139,17 @@
         }))
         .filter((episode) => episode.id && episode.audio);
 
-    if (episodes.length === 0) {
-        setStatus("اپیزودی برای پخش پیدا نشد.", true);
-        return;
-    }
+    const warmEpisode = (episode) => {
+        if (!episode?.audio || warmedUrls.has(episode.audio)) {
+            return;
+        }
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "audio";
+        link.href = episode.audio;
+        document.head.appendChild(link);
+        warmedUrls.add(episode.audio);
+    };
 
     const updateProgress = () => {
         const duration = audio.duration || 0;
@@ -137,12 +163,53 @@
         if (currentLabel) {
             currentLabel.textContent = formatTime(audio.currentTime);
         }
-        if (durationLabel && Number.isFinite(duration) && duration > 0) {
-            durationLabel.textContent = formatTime(duration);
+        if (durationLabel) {
+            durationLabel.textContent = Number.isFinite(duration) && duration > 0 ? formatTime(duration) : "0:00";
         }
     };
 
+    const setPlaybackPosition = (nextTime) => {
+        if (!Number.isFinite(nextTime)) {
+            return;
+        }
+        const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : null;
+        const boundedTime = duration === null ? Math.max(nextTime, 0) : Math.min(Math.max(nextTime, 0), duration);
+        pendingSeek = boundedTime;
+        requestedSeekTime = boundedTime;
+        audio.currentTime = boundedTime;
+        if (currentLabel) {
+            currentLabel.textContent = formatTime(boundedTime);
+        }
+        if (duration !== null) {
+            const percent = duration > 0 ? (boundedTime / duration) * 100 : 0;
+            progressBars.forEach((bar) => {
+                bar.style.width = `${percent}%`;
+            });
+            seekBars.forEach((bar) => {
+                bar.setAttribute("aria-valuenow", String(Math.round(percent)));
+            });
+        } else {
+            updateProgress();
+        }
+        persistState();
+
+        window.setTimeout(() => {
+            if (
+                requestedSeekTime !== null &&
+                Number.isFinite(audio.currentTime) &&
+                Math.abs(audio.currentTime - requestedSeekTime) > 1
+            ) {
+                audio.currentTime = requestedSeekTime;
+            }
+        }, 120);
+    };
+
     const applyEpisode = (episode) => {
+        if (!episode) {
+            return;
+        }
+
+        const isSameEpisode = currentEpisode?.id === episode.id && audio.src === episode.audio;
         currentEpisode = episode;
         root.classList.remove("is-hidden");
         root.classList.remove("is-empty");
@@ -161,18 +228,22 @@
             coverFull.alt = episode.title || "";
         }
 
-        audio.src = episode.audio;
-        audio.load();
-        updateProgress();
+        warmEpisode(episode);
 
-        localStorage.setItem(lastEpisodeKey, episode.id);
-        const savedPosition = localStorage.getItem(storageKey(episode.id));
-        if (savedPosition) {
-            const parsed = Number(savedPosition);
-            if (Number.isFinite(parsed)) {
-                pendingSeek = parsed;
+        if (!isSameEpisode) {
+            audio.src = episode.audio;
+            audio.load();
+            const savedPosition = localStorage.getItem(storageKey(episode.id));
+            if (savedPosition) {
+                const parsed = Number(savedPosition);
+                if (Number.isFinite(parsed)) {
+                    pendingSeek = parsed;
+                }
             }
         }
+
+        updateProgress();
+        localStorage.setItem(lastEpisodeKey, episode.id);
     };
 
     const safePlay = async () => {
@@ -201,6 +272,10 @@
         if (!currentEpisode && episodes.length > 0) {
             applyEpisode(episodes[0]);
         }
+        if (!currentEpisode) {
+            setStatus("اپیزودی برای پخش پیدا نشد.", true);
+            return;
+        }
         if (audio.paused) {
             void safePlay();
         } else {
@@ -213,6 +288,7 @@
             drawer.classList.add("is-open");
             drawer.setAttribute("aria-hidden", "false");
         }
+        window.Radio8MiniApp?.requestFullscreen?.();
     };
 
     const closeDrawer = () => {
@@ -220,6 +296,7 @@
             drawer.classList.remove("is-open");
             drawer.setAttribute("aria-hidden", "true");
         }
+        window.Radio8MiniApp?.exitFullscreen?.();
     };
 
     const hidePlayer = () => {
@@ -235,51 +312,62 @@
             return;
         }
 
-        const isRTL =
-            document.documentElement.dir === "rtl" ||
-            window.getComputedStyle(document.documentElement).direction === "rtl";
-
         let ratio = (clientX - rect.left) / rect.width;
-        if (isRTL) {
-            ratio = 1 - ratio; // invert for RTL so right edge is start
-        }
         ratio = Math.min(Math.max(ratio, 0), 1);
-
-        audio.currentTime = ratio * audio.duration;
+        const nextTime = ratio * audio.duration;
+        if (!Number.isFinite(nextTime)) {
+            return;
+        }
+        setPlaybackPosition(nextTime);
     };
 
     const bindSeekBar = (seekBar) => {
         let isDragging = false;
+        let activePointerId = null;
 
-        seekBar.addEventListener("click", (event) => {
+        const handlePointerMove = (event) => {
+            if (!isDragging) return;
+            if (activePointerId !== null && event.pointerId !== activePointerId) return;
             seekToClientX(event.clientX, seekBar);
-        });
+        };
+
+        const stopDragging = (event) => {
+            if (!isDragging) return;
+            if (activePointerId !== null && event.pointerId !== activePointerId) return;
+            if (typeof event.clientX === "number") {
+                seekToClientX(event.clientX, seekBar);
+            }
+            isDragging = false;
+            activePointerId = null;
+        };
 
         seekBar.addEventListener("pointerdown", (event) => {
             if (!event.isPrimary) return;
             event.preventDefault();
+            event.stopPropagation();
             isDragging = true;
-            seekBar.setPointerCapture(event.pointerId);
+            activePointerId = event.pointerId;
             seekToClientX(event.clientX, seekBar);
         });
 
-        seekBar.addEventListener("pointermove", (event) => {
-            if (!isDragging) return;
+        seekBar.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
             seekToClientX(event.clientX, seekBar);
         });
+
+        window.addEventListener("pointermove", handlePointerMove);
+        window.addEventListener("pointerup", stopDragging);
+        window.addEventListener("pointercancel", stopDragging);
 
         seekBar.addEventListener("pointerup", (event) => {
-            isDragging = false;
-            if (seekBar.hasPointerCapture(event.pointerId)) {
-                seekBar.releasePointerCapture(event.pointerId);
-            }
+            event.stopPropagation();
+            stopDragging(event);
         });
 
         seekBar.addEventListener("pointercancel", (event) => {
-            isDragging = false;
-            if (seekBar.hasPointerCapture(event.pointerId)) {
-                seekBar.releasePointerCapture(event.pointerId);
-            }
+            event.stopPropagation();
+            stopDragging(event);
         });
 
         seekBar.addEventListener("keydown", (event) => {
@@ -291,7 +379,7 @@
             }
             event.preventDefault();
             const delta = event.key === "ArrowRight" ? 5 : -5;
-            audio.currentTime = Math.min(Math.max(audio.currentTime + delta, 0), audio.duration);
+            setPlaybackPosition(audio.currentTime + delta);
         });
     };
 
@@ -356,16 +444,20 @@
     }
 
     if (backwardBtn) {
-        backwardBtn.addEventListener("click", () => {
-            audio.currentTime = Math.max(audio.currentTime - 15, 0);
+        backwardBtn.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const currentTime = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+            setPlaybackPosition(currentTime - 15);
         });
     }
 
     if (forwardBtn) {
-        forwardBtn.addEventListener("click", () => {
-            if (Number.isFinite(audio.duration)) {
-                audio.currentTime = Math.min(audio.currentTime + 15, audio.duration);
-            }
+        forwardBtn.addEventListener("click", (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            const currentTime = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+            setPlaybackPosition(currentTime + 15);
         });
     }
 
@@ -393,7 +485,7 @@
                         shareBtn.textContent = "اشتراک";
                     }, 1200);
                 } catch (error) {
-                    // Ignore clipboard errors
+                    // Ignore clipboard errors.
                 }
             }
         });
@@ -402,29 +494,44 @@
     const bindEpisodeButtons = () => {
         const buttons = Array.from(document.querySelectorAll(".js-episode-play"));
         buttons.forEach((button) => {
+            const episodeNode = button.closest("[data-episode]");
+            const episode = episodes.find((item) => item.node === episodeNode);
+            if (episode) {
+                button.addEventListener("mouseenter", () => warmEpisode(episode), { passive: true });
+                button.addEventListener("touchstart", () => warmEpisode(episode), { passive: true });
+            }
+
             button.addEventListener("click", (event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                const episodeNode = button.closest("[data-episode]");
-                const episode = episodes.find((item) => item.node === episodeNode);
                 if (!episode) {
                     return;
                 }
                 applyEpisode(episode);
+                openDrawer();
                 void safePlay();
             });
         });
     };
 
     bindEpisodeButtons();
+    episodes.slice(0, 2).forEach(warmEpisode);
 
     audio.addEventListener("play", () => {
+        syncPlayIcons();
         if (currentEpisode) {
             recordPlay(currentEpisode.id);
         }
     });
 
     audio.addEventListener("timeupdate", () => {
+        if (
+            requestedSeekTime !== null &&
+            Number.isFinite(audio.currentTime) &&
+            Math.abs(audio.currentTime - requestedSeekTime) <= 1
+        ) {
+            requestedSeekTime = null;
+        }
         updateProgress();
         const now = Date.now();
         if (
@@ -439,17 +546,31 @@
     });
 
     audio.addEventListener("loadedmetadata", () => {
-        if (pendingSeek !== null && Number.isFinite(pendingSeek)) {
-            audio.currentTime = pendingSeek;
-            pendingSeek = null;
+        const restoreTime =
+            pendingSeek !== null && Number.isFinite(pendingSeek)
+                ? pendingSeek
+                : requestedSeekTime !== null && Number.isFinite(requestedSeekTime)
+                  ? requestedSeekTime
+                  : null;
+        if (restoreTime !== null) {
+            audio.currentTime = restoreTime;
         }
         updateProgress();
+        syncPlayIcons();
+    });
+
+    audio.addEventListener("seeked", () => {
+        pendingSeek = null;
+        requestedSeekTime = null;
+        updateProgress();
+        persistState();
     });
 
     audio.addEventListener("playing", () => {
         setLoadingState(false);
         setPlayingState(true);
         setStatus("");
+        syncPlayIcons();
         persistState();
     });
 
@@ -460,13 +581,14 @@
 
     audio.addEventListener("pause", () => {
         setPlayingState(false);
+        syncPlayIcons();
         persistState();
     });
 
     let stallTimer = null;
     audio.addEventListener("waiting", () => {
         if (Number.isFinite(audio.duration) && audio.currentTime >= audio.duration - 0.5) {
-            return; // نزدیک پایان، ری‌لود نکن
+            return;
         }
         setLoadingState(true);
         setStatus("در حال بافر...", false);
@@ -474,18 +596,17 @@
             window.clearTimeout(stallTimer);
         }
         stallTimer = window.setTimeout(() => {
-            if (!audio.paused && Number.isFinite(audio.currentTime)) {
-                const cur = audio.currentTime;
-                audio.load();
-                audio.currentTime = cur;
-                void safePlay();
-            }
+            setStatus("Ø¯Ø± Ø­Ø§Ù„ Ø¨Ø§ÙØ±...", false);
         }, 7000);
     });
 
     audio.addEventListener("canplay", () => {
+        if (requestedSeekTime !== null && Number.isFinite(requestedSeekTime)) {
+            audio.currentTime = requestedSeekTime;
+        }
         setLoadingState(false);
         setStatus("");
+        syncPlayIcons();
         if (stallTimer) {
             window.clearTimeout(stallTimer);
             stallTimer = null;
@@ -506,6 +627,7 @@
         setPlayingState(false);
         audio.currentTime = 0;
         updateProgress();
+        syncPlayIcons();
         if (currentEpisode) {
             localStorage.removeItem(storageKey(currentEpisode.id));
             persistState();
@@ -523,12 +645,10 @@
             togglePlay();
         }
         if (event.key === "ArrowLeft") {
-            audio.currentTime = Math.max(audio.currentTime - 5, 0);
+            setPlaybackPosition((Number.isFinite(audio.currentTime) ? audio.currentTime : 0) - 5);
         }
         if (event.key === "ArrowRight") {
-            if (Number.isFinite(audio.duration)) {
-                audio.currentTime = Math.min(audio.currentTime + 5, audio.duration);
-            }
+            setPlaybackPosition((Number.isFinite(audio.currentTime) ? audio.currentTime : 0) + 5);
         }
     });
 
@@ -575,9 +695,14 @@
             const lastEpisode = episodes.find((episode) => episode.id === lastEpisodeId);
             if (lastEpisode) {
                 applyEpisode(lastEpisode);
+            } else {
+                root.classList.add("is-empty");
             }
+        } else {
+            root.classList.add("is-empty");
         }
     }
 
     setStatus("");
+    syncPlayIcons();
 })();

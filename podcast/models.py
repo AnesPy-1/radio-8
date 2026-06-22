@@ -7,13 +7,24 @@ from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.core.files.storage import FileSystemStorage
 from django.utils import timezone
+from django.utils.deconstruct import deconstructible
 from .validators import AudioFileSizeValidator
 
-backup_storage = FileSystemStorage(location=settings.BACKUP_ROOT)
+
+@deconstructible
+class BackupStorage(FileSystemStorage):
+    def __init__(self):
+        super().__init__(location=str(settings.BACKUP_ROOT))
+
+    def deconstruct(self):
+        return ("podcast.models.BackupStorage", [], {})
+
+
+backup_storage = BackupStorage()
 
 
 class SiteSetting(models.Model):
-    site_title = models.CharField("عنوان سایت", max_length=120, default="رادیو ۸")
+    site_title = models.CharField("عنوان سایت", max_length=120, default="حاشیه بیت")
     banner_image = models.ImageField("بنر سایت", upload_to="site/", blank=True, null=True)
     banner_text = models.TextField(
         "متن بنر",
@@ -43,7 +54,13 @@ class SiteSetting(models.Model):
         "متن کپی‌رایت",
         max_length=240,
         blank=True,
-        default="© 2026 رادیو ۸. همه حقوق محفوظ است.",
+        default="© 2026 حاشیه بیت. همه حقوق محفوظ است.",
+    )
+    footer_tagline = models.CharField(
+        "متن فوتر",
+        max_length=240,
+        blank=True,
+        default="پادکست داستان‌ها و تجربه‌های شنیدنی با حال و هوای فارسی.",
     )
     show_credit = models.BooleanField(
         "نمایش تگ سازنده",
@@ -97,10 +114,26 @@ class SiteSetting(models.Model):
         setting = cls.objects.first()
         if setting:
             return setting
-        return cls.objects.create(site_title="رادیو ۸")
+        return cls.objects.create(site_title="حاشیه بیت")
 
     def __str__(self):
         return self.site_title
+
+
+class SocialApp(models.Model):
+    title = models.CharField("نام اپلیکیشن", max_length=80)
+    url = models.URLField("لینک")
+    logo = models.ImageField("لوگو", upload_to="site/social/")
+    sort_order = models.PositiveIntegerField("ترتیب نمایش", default=0)
+    is_active = models.BooleanField("فعال", default=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+        verbose_name = "اپلیکیشن اجتماعی"
+        verbose_name_plural = "اپلیکیشن‌های اجتماعی"
+
+    def __str__(self):
+        return self.title
 
 
 class Episode(models.Model):

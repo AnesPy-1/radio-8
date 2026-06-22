@@ -71,7 +71,7 @@ class Command(BaseCommand):
             episode = Episode(
                 title=title,
                 description=(
-                    "توضیح کوتاه تستی برای رادیو ۸. "
+                    "توضیح کوتاه تستی برای حاشیه بیت. "
                     "این متن صرفاً برای بررسی ظاهر رابط کاربری است."
                 ),
                 duration=timedelta(minutes=12 + i),

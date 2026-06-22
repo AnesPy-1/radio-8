@@ -4,21 +4,21 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{% block title %}{{ site_setting.site_title|default:"رادیو ۸" }} - پادکست و داستان‌های شنیدنی{% endblock %}</title>
-    <meta name="description" content="{% block meta_description %}پادکست رادیو ۸: داستان‌های تازه و تجربه‌های شنیدنی در رسانه حاشیه بیت. اپیزودهای منتخب بیت الرضا و رادیو 8 پادکست.{% endblock %}" />
-    <meta name="keywords" content="رادیو 8, پادکست رادیو 8, رسانه حاشیه بیت, بیت الرضا, رادیو 8 پادکست, پادکست فارسی, داستان‌های صوتی, پادکست ایرانی" />
-    <meta name="author" content="Radio 8 Podcast" />
+    <title>{% block title %}{{ site_setting.site_title|default:"حاشیه بیت" }} - پادکست و داستان‌های شنیدنی{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}پادکست حاشیه بیت: داستان‌های تازه و تجربه‌های شنیدنی در رسانه حاشیه بیت. اپیزودهای منتخب بیت الرضا و حاشیه بیت پادکست.{% endblock %}" />
+    <meta name="keywords" content="حاشیه بیت, پادکست حاشیه بیت, رسانه حاشیه بیت, بیت الرضا, حاشیه بیت پادکست, پادکست فارسی, داستان‌های صوتی, پادکست ایرانی" />
+    <meta name="author" content="Hashieh Beit Podcast" />
     <meta name="language" content="fa" />
     <link rel="canonical" href="{% block canonical %}{{ request.build_absolute_uri|slice:':-' }}{% endblock %}" />
-    <meta property="og:title" content="{% block og_title %}{{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}" />
-    <meta property="og:description" content="{% block og_description %}پادکست رادیو ۸: داستان‌های تازه و تجربه‌های شنیدنی در رسانه حاشیه بیت.{% endblock %}" />
+    <meta property="og:title" content="{% block og_title %}{{ site_setting.site_title|default:"حاشیه بیت" }}{% endblock %}" />
+    <meta property="og:description" content="{% block og_description %}پادکست حاشیه بیت: داستان‌های تازه و تجربه‌های شنیدنی در رسانه حاشیه بیت.{% endblock %}" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="{% if site_setting.banner_image %}{{ site_setting.banner_image.url }}{% endif %}" />
     <meta property="og:url" content="{{ request.build_absolute_uri }}" />
-    <meta property="og:site_name" content="رادیو ۸" />
+    <meta property="og:site_name" content="حاشیه بیت" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="{% block twitter_title %}{{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}" />
-    <meta name="twitter:description" content="{% block twitter_description %}پادکست رادیو ۸: داستان‌های تازه و تجربه‌های شنیدنی.{% endblock %}" />
+    <meta name="twitter:title" content="{% block twitter_title %}{{ site_setting.site_title|default:"حاشیه بیت" }}{% endblock %}" />
+    <meta name="twitter:description" content="{% block twitter_description %}پادکست حاشیه بیت: داستان‌های تازه و تجربه‌های شنیدنی.{% endblock %}" />
     {% if site_setting.logo %}
         <link rel="icon" href="{{ site_setting.logo.url }}" />
         <link rel="apple-touch-icon" href="{{ site_setting.logo.url }}" />
@@ -26,9 +26,10 @@
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <link rel="stylesheet" href="{% static "css/style.css" %}" />
     <link rel="stylesheet" href="{% static "css/player.css" %}" />
+    <script src="https://developer.eitaa.com/eitaa-web-app.js"></script>
     {% block head_extra %}{% endblock %}
 </head>
-<body>
+<body {% block body_attrs %}data-eitaa-back-button="on"{% endblock %}>
     <div class="preloader js-preloader" role="status" aria-live="polite" aria-label="در حال بارگذاری">
         <div class="preloader__spinner" aria-hidden="true"></div>
     </div>
@@ -38,9 +39,9 @@
         <div class="container navbar__inner">
             <a class="navbar__brand" href="/">
                 {% if site_setting.logo %}
-                    <img src="{{ site_setting.logo.url }}" alt="Radio 8 logo" class="navbar__logo" loading="lazy" decoding="async" />
+                    <img src="{{ site_setting.logo.url }}" alt="لوگوی حاشیه بیت" class="navbar__logo" loading="lazy" decoding="async" />
                 {% endif %}
-                <span class="navbar__title">{{ site_setting.site_title|default:"رادیو ۸" }}</span>
+                <span class="navbar__title">{{ site_setting.site_title|default:"حاشیه بیت" }}</span>
             </a>
             <button
                 class="navbar__toggle js-navbar-toggle"
@@ -65,7 +66,7 @@
         <div class="navbar__mobile-backdrop js-mobile-menu-backdrop" tabindex="-1"></div>
         <div class="navbar__mobile-panel" role="dialog" aria-modal="true" aria-label="منوی اصلی سایت" tabindex="-1">
             <div class="navbar__mobile-header">
-                <span>{{ site_setting.site_title|default:"رادیو ۸" }}</span>
+                <span>{{ site_setting.site_title|default:"حاشیه بیت" }}</span>
                 <button class="navbar__mobile-close js-mobile-menu-close" type="button" aria-label="بستن منو">
                     ×
                 </button>
@@ -94,55 +95,33 @@
         <div class="container footer__inner">
             <div class="footer__brand">
                 {% if site_setting.logo %}
-                    <img src="{{ site_setting.logo.url }}" alt="لوگو رادیو ۸" class="footer__logo" loading="lazy" decoding="async">
+                    <img src="{{ site_setting.logo.url }}" alt="لوگوی حاشیه بیت" class="footer__logo" loading="lazy" decoding="async">
                 {% endif %}
                 <div>
-                    <div class="footer__title">{{ site_setting.site_title|default:"رادیو ۸" }}</div>
-                    <p class="footer__tagline">پادکست داستان‌ها و تجربه‌های شنیدنی با حال و هوای فارسی.</p>
+                    <div class="footer__title">{{ site_setting.site_title|default:"حاشیه بیت" }}</div>
+                    {% if site_setting.footer_tagline %}
+                        <p class="footer__tagline">{{ site_setting.footer_tagline }}</p>
+                    {% endif %}
                 </div>
             </div>
-            <div class="footer__contact">
-                <span class="footer__heading">ارتباط</span>
-                {% if site_setting.bale_url %}
-                    <a class="footer__contact-link" href="{{ site_setting.bale_url }}" target="_blank" rel="noopener">
-                        {% if site_setting.bale_logo %}
-                            <img src="{{ site_setting.bale_logo.url }}" alt="بله" class="footer__contact-icon" loading="lazy" decoding="async">
-                        {% endif %}
-                        <span>بله</span>
-                    </a>
-                {% endif %}
-                {% if site_setting.eitaa_url %}
-                    <a class="footer__contact-link" href="{{ site_setting.eitaa_url }}" target="_blank" rel="noopener">
-                        {% if site_setting.eitaa_logo %}
-                            <img src="{{ site_setting.eitaa_logo.url }}" alt="ایتا" class="footer__contact-icon" loading="lazy" decoding="async">
-                        {% endif %}
-                        <span>ایتا</span>
-                    </a>
-                {% endif %}
-            </div>
             <div class="footer__social-logos">
-                {% if site_setting.eitaa_logo %}
-                    <a href="{{ site_setting.eitaa_url }}" target="_blank" rel="noopener" class="footer__social-link" title="ایتا">
-                        <img src="{{ site_setting.eitaa_logo.url }}" alt="ایتا" class="footer__social-logo" loading="lazy" decoding="async">
+                {% for app in site_social_apps %}
+                    <a href="{{ app.url }}" target="_blank" rel="noopener" class="footer__social-link" title="{{ app.title }}">
+                        <img src="{{ app.logo.url }}" alt="{{ app.title }}" class="footer__social-logo" loading="lazy" decoding="async">
                     </a>
-                {% endif %}
-                {% if site_setting.bale_logo %}
-                    <a href="{{ site_setting.bale_url }}" target="_blank" rel="noopener" class="footer__social-link" title="بله">
-                        <img src="{{ site_setting.bale_logo.url }}" alt="بله" class="footer__social-logo" loading="lazy" decoding="async">
-                    </a>
-                {% endif %}
+                {% endfor %}
             </div>
         </div>
         <div class="footer__divider">
             <div class="container footer__bottom">
                 <div class="footer__copyright">
-                    <span class="footer__copy">{{ site_setting.copyright_text|default:"© 2026 Radio 8. همه حقوق محفوظ است." }}</span>
+                    <span class="footer__copy">{{ site_setting.copyright_text|default:"© 2026 حاشیه بیت. همه حقوق محفوظ است." }}</span>
                 </div>
             </div>
         </div>
     </footer>
 
-    <div class="pod-player is-empty js-pod-player" data-podcast="{{ site_setting.site_title|default:"رادیو ۸" }}">
+    <div class="pod-player is-empty js-pod-player" data-podcast="{{ site_setting.site_title|default:"حاشیه بیت" }}">
         <div class="pod-player__mini js-player-mini" role="button" tabindex="0" aria-label="باز کردن پخش‌کننده">
             <div class="pod-player__mini-media">
                 <img class="pod-player__mini-cover js-cover-mini" src="" alt="" />
@@ -153,7 +132,8 @@
             </div>
             <button class="pod-player__mini-close js-player-hide js-mini-control" type="button" aria-label="بستن پخش‌کننده">×</button>
             <button class="pod-player__mini-btn js-mini-control js-toggle" type="button" aria-label="پخش یا توقف">
-                <span class="pod-player__icon-play" aria-hidden="true"></span>
+                <span id="play-icon-mini" class="pod-player__icon pod-player__icon-play" aria-hidden="true"></span>
+                <span id="pause-icon-mini" class="pod-player__icon pod-player__icon-pause" aria-hidden="true"></span>
             </button>
             <div class="pod-player__mini-progress js-mini-control">
                 <div class="pod-player__bar js-seek" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
@@ -164,7 +144,7 @@
 
         <div class="pod-player__drawer js-player-drawer" aria-hidden="true">
             <div class="pod-player__panel">
-                <button class="pod-player__close js-player-close" type="button" aria-label="بستن پخش‌کننده">×</button>
+                <button class="pod-player__close js-player-close" type="button" aria-label="کوچک کردن پخش‌کننده">×</button>
                 <div class="pod-player__cover">
                     <img class="pod-player__cover-image js-cover-full" src="" alt="" />
                 </div>
@@ -184,7 +164,8 @@
                 <div class="pod-player__controls">
                     <button class="pod-player__control js-backward" type="button" aria-label="۱۵ ثانیه عقب">-15</button>
                     <button class="pod-player__control pod-player__control--play js-toggle" type="button" aria-label="پخش یا توقف">
-                        <span class="pod-player__icon-play" aria-hidden="true"></span>
+                        <span id="play-icon-full" class="pod-player__icon pod-player__icon-play" aria-hidden="true"></span>
+                        <span id="pause-icon-full" class="pod-player__icon pod-player__icon-pause" aria-hidden="true"></span>
                     </button>
                     <button class="pod-player__control js-forward" type="button" aria-label="۱۵ ثانیه جلو">+15</button>
                 </div>
@@ -200,7 +181,9 @@
             </div>
         </div>
     </div>
+    <audio id="audio-element" preload="auto" crossorigin="anonymous"></audio>
 
+    <script src="{% static "js/eitaa-app.js" %}" defer></script>
     <script src="{% static "js/main.js" %}" defer></script>
     <script src="{% static "js/player.js" %}" defer></script>
     {% block extra_scripts %}{% endblock %}

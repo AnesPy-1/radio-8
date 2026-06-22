@@ -1,8 +1,9 @@
 ﻿{% extends "base.html" %}
-{% block title %}{{ episode.title }} - {{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}
+{% block title %}{{ episode.title }} - {{ site_setting.site_title|default:"حاشیه بیت" }}{% endblock %}
 {% block meta_description %}{{ episode.description|truncatewords:26 }}{% endblock %}
 {% block og_title %}{{ episode.title }}{% endblock %}
 {% block og_description %}{{ episode.description|truncatewords:26 }}{% endblock %}
+{% block body_attrs %}data-eitaa-back-button="on" data-eitaa-back-url="{% url 'home' %}"{% endblock %}
 {% block content %}
 <section class="section section--detail">
     <div class="container">
@@ -15,7 +16,7 @@
             data-audio="{{ episode.audio_file.url }}"
             data-cover="{{ episode.cover_image.url }}"
             data-link="{% url 'episode_detail' episode.pk %}"
-            data-podcast="{{ site_setting.site_title|default:"رادیو ۸" }}"
+            data-podcast="{{ site_setting.site_title|default:"حاشیه بیت" }}"
         >
             <div class="detail__media">
                 <img src="{{ episode.cover_image.url }}" alt="{{ episode.title }}" loading="lazy" decoding="async" />
@@ -33,21 +34,14 @@
                     <button class="btn btn--primary btn--sm detail__play js-episode-play" type="button">پخش</button>
                     <a class="btn btn--ghost btn--sm" href="{% url 'episodes' %}">بازگشت به لیست</a>
                 </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<section class="section section--comments" id="comments">
-    <div class="container">
-        <div class="comments">
-            <div class="comments__header">
-                <div>
-                    <p class="eyebrow">دیدگاه‌ها</p>
-                    <h2>نظر شما درباره این اپیزود؟</h2>
-                </div>
-                <div class="comments__summary">
-                    <span class="comment__count js-comment-count">{{ comments|length }} نظر</span>
+                <div class="detail__rating">
+                    <div class="detail__rating-head">
+                        <div>
+                            <p class="eyebrow">امتیاز کاربران</p>
+                            <h2>به این اپیزود ستاره بده</h2>
+                        </div>
+                        <span class="comment__count js-comment-count">{{ comments|length }} نظر</span>
+                    </div>
                     <div class="rating-card" data-rate-url="{% url 'submit_rating' episode.pk %}" data-rating="{{ rating_avg|floatformat:1 }}" data-count="{{ rating_count|default:0 }}">
                         <div class="rating-card__value">
                             <div class="rating-stars js-rating-stars"></div>
@@ -56,6 +50,19 @@
                         </div>
                         <button class="btn btn--primary btn--sm js-open-rating" type="button">ثبت امتیاز</button>
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section--comments" id="comments">
+    <div class="container">
+        <div class="comments">
+            <div class="comments__header comments__header--stack">
+                <div>
+                    <p class="eyebrow">دیدگاه‌ها</p>
+                    <h2>نظر شما درباره این اپیزود؟</h2>
                 </div>
             </div>
 
@@ -122,37 +129,4 @@
         </div>
     </div>
 </div>
-{% endblock %}
-{% block extra_scripts %}
-    <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            const backButton = window.Eitaa?.WebApp?.BackButton;
-            if (!backButton) {
-                return;
-            }
-
-            const homeUrl = "{% url 'home' %}";
-            const navigateHome = () => {
-                window.location.href = homeUrl;
-            };
-
-            if (typeof backButton.show === "function") {
-                backButton.show();
-            }
-
-            if (typeof backButton.setBackButtonCallback === "function") {
-                backButton.setBackButtonCallback(navigateHome);
-            } else if (typeof backButton.onClick === "function") {
-                backButton.onClick(navigateHome);
-            } else if (window.Eitaa?.WebApp?.onEvent) {
-                window.Eitaa.WebApp.onEvent("backButtonClicked", navigateHome);
-            }
-
-            window.addEventListener("pagehide", () => {
-                if (typeof backButton.offClick === "function") {
-                    backButton.offClick(navigateHome);
-                }
-            });
-        });
-    </script>
 {% endblock %}

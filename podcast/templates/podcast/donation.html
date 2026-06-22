@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}حمایت مالی - {{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}
-{% block meta_description %}راه‌های حمایت مالی از {{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}
+{% block title %}حمایت مالی - {{ site_setting.site_title|default:"حاشیه بیت" }}{% endblock %}
+{% block meta_description %}راه‌های حمایت مالی از {{ site_setting.site_title|default:"حاشیه بیت" }}{% endblock %}
 {% block content %}
 <section class="section section--donation">
     <div class="container donation">
         <div>
             <p class="eyebrow">حمایت مالی</p>
-            <h1>از رادیو ۸ حمایت کنید</h1>
+            <h1>از حاشیه بیت حمایت کنید</h1>
             <p class="donation__lead">{{ site_setting.donation_message|default:"اگر از پادکست لذت می‌برید، حمایت شما دلگرم‌کننده است." }}</p>
 
             {% if site_setting.donation_card_number %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}اپیزودها - {{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}
-{% block meta_description %}فهرست کامل اپیزودهای پادکست {{ site_setting.site_title|default:"رادیو ۸" }}.{% endblock %}
+{% block title %}اپیزودها - {{ site_setting.site_title|default:"حاشیه بیت" }}{% endblock %}
+{% block meta_description %}فهرست کامل اپیزودهای پادکست {{ site_setting.site_title|default:"حاشیه بیت" }}.{% endblock %}
 {% block content %}
 <section class="section" id="episodes">
     <div class="container">
@@ -17,7 +17,7 @@
                     data-audio="{{ episode.audio_file.url }}"
                     data-cover="{{ episode.cover_image.url }}"
                     data-link="{% url 'episode_detail' episode.pk %}"
-                    data-podcast="{{ site_setting.site_title|default:"رادیو ۸" }}"
+                    data-podcast="{{ site_setting.site_title|default:"حاشیه بیت" }}"
                 >
                     <div class="episode-card__media">
                         <a href="{% url 'episode_detail' episode.pk %}" class="episode-card__image-link">

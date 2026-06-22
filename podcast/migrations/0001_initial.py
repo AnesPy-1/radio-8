@@ -55,14 +55,14 @@ class Migration(migrations.Migration):
             name='SiteSetting',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('site_title', models.CharField(default='رادیو ۸', max_length=120, verbose_name='عنوان سایت')),
+                ('site_title', models.CharField(default='حاشیه بیت', max_length=120, verbose_name='عنوان سایت')),
                 ('banner_image', models.ImageField(blank=True, null=True, upload_to='site/', verbose_name='بنر سایت')),
                 ('banner_text', models.TextField(blank=True, default='داستان\u200cهای تازه، ریتم\u200cهای آرام، و صداهای فکرشده.', verbose_name='متن بنر')),
                 ('logo', models.ImageField(blank=True, null=True, upload_to='site/', verbose_name='لوگو')),
                 ('donation_card_number', models.CharField(blank=True, help_text='شماره کارت برای حمایت مالی', max_length=24, verbose_name='شماره کارت')),
                 ('donation_card_owner', models.CharField(blank=True, help_text='نام درج\u200cشده روی کارت', max_length=120, verbose_name='نام صاحب کارت')),
                 ('donation_message', models.CharField(blank=True, default='اگر از پادکست لذت می\u200cبرید، حمایت شما دلگرم\u200cکننده است.', max_length=240, verbose_name='متن دعوت به حمایت')),
-                ('copyright_text', models.CharField(blank=True, default='© 2026 رادیو ۸. همه حقوق محفوظ است.', max_length=240, verbose_name='متن کپی\u200cرایت')),
+                ('copyright_text', models.CharField(blank=True, default='© 2026 حاشیه بیت. همه حقوق محفوظ است.', max_length=240, verbose_name='متن کپی\u200cرایت')),
                 ('show_credit', models.BooleanField(default=True, help_text='اگر فعال باشد تگ «ساخته شده با ❤️ ...» در فوتر نمایش داده می\u200cشود.', verbose_name='نمایش تگ سازنده')),
             ],
             options={

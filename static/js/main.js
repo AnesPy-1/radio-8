@@ -580,50 +580,55 @@ if (mobileMenu && mobileMenuToggle) {
     });
 }
 
+const welcomeModal = document.querySelector(".js-welcome-modal");
+const shouldShowWelcomePopup = (document.body?.dataset.welcomePopup || "").toLowerCase() === "true";
 
+if (welcomeModal && shouldShowWelcomePopup) {
+    const closeButtons = Array.from(welcomeModal.querySelectorAll(".js-welcome-close"));
+    const linkButtons = Array.from(welcomeModal.querySelectorAll(".js-welcome-link"));
+    const userNameNode = welcomeModal.querySelector(".js-eitaa-user-name");
+    const eitaaUserName = window.Radio8MiniApp?.getUserDisplayName?.();
 
-// Eitaa Mini App BackButton Support
-// Initialize BackButton for Eitaa mini app integration
-if (typeof Eitaa !== 'undefined' && Eitaa.WebApp && Eitaa.WebApp.BackButton) {
-    const backButton = Eitaa.WebApp.BackButton;
-    
-    // Set default visibility
-    backButton.isVisible = false;
-    
-    // Show back button when navigating to nested pages
-    const showBackButton = () => {
-        if (backButton.show && typeof backButton.show === 'function') {
-            backButton.show();
-        }
-    };
-    
-    // Hide back button on main page
-    const hideBackButton = () => {
-        if (backButton.hide && typeof backButton.hide === 'function') {
-            backButton.hide();
-        }
-    };
-    
-    // Handle back button clicks
-    const handleBackButtonClick = () => {
-        // Navigate back to home or previous page
-        if (history.length > 1) {
-            window.history.back();
-        } else {
-            window.location.href = '/';
-        }
-    };
-    
-    // Register back button event handler
-    if (backButton.onClick && typeof backButton.onClick === 'function') {
-        backButton.onClick(handleBackButtonClick);
-    } else if (Eitaa.WebApp.onEvent && typeof Eitaa.WebApp.onEvent === 'function') {
-        Eitaa.WebApp.onEvent('backButtonClicked', handleBackButtonClick);
+    if (userNameNode && eitaaUserName) {
+        userNameNode.textContent = eitaaUserName;
     }
-    
-    // Show back button for non-home pages
-    if (window.location.pathname !== '/' && window.location.pathname !== '') {
-        showBackButton();
-    }
+
+    const openWelcomeModal = () => {
+        welcomeModal.classList.add("is-open");
+        welcomeModal.setAttribute("aria-hidden", "false");
+        document.body.classList.add("scroll-lock");
+    };
+
+    const closeWelcomeModal = () => {
+        welcomeModal.classList.remove("is-open");
+        welcomeModal.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("scroll-lock");
+    };
+
+    closeButtons.forEach((button) => {
+        button.addEventListener("click", closeWelcomeModal);
+    });
+
+    linkButtons.forEach((button) => {
+        button.addEventListener("click", () => {
+            const url = button.dataset.url;
+            if (!url) {
+                return;
+            }
+            if (window.Radio8MiniApp?.openLink) {
+                window.Radio8MiniApp.openLink(url);
+                return;
+            }
+            window.open(url, "_blank", "noopener");
+        });
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && welcomeModal.classList.contains("is-open")) {
+            closeWelcomeModal();
+        }
+    });
+
+    openWelcomeModal();
 }
 

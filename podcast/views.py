@@ -17,20 +17,16 @@ from .models import Comment, Episode, Rating
 EPISODES_PER_PAGE = 6
 
 
-# Cache with a new key prefix so template changes show immediately
-@cache_page(60 * 60, key_prefix="home_v2")  # 1 hour
+# Homepage cache key is versioned so popup/template edits can go live immediately.
+@cache_page(60 * 60, key_prefix="home_v3")  # 1 hour
 def home(request):
     episodes = Episode.objects.all()
     latest_episode = episodes.first()
-    paginator = Paginator(episodes, EPISODES_PER_PAGE)
-    page_number = request.GET.get("page")
-    page_obj = paginator.get_page(page_number)
 
     return render(
         request,
         "podcast/home.html",
         {
-            "page_obj": page_obj,
             "latest_episode": latest_episode,
         },
     )
@@ -213,7 +209,7 @@ def sitemap(request):
 
 def robots_txt(request):
     """Generate robots.txt for SEO"""
-    content = """# رادیو ۸ SEO Robots Configuration
+    content = """# حاشیه بیت SEO Robots Configuration
 User-agent: *
 Allow: /
 Allow: /episodes/

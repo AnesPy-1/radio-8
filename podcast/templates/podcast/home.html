@@ -1,15 +1,22 @@
 ﻿{% extends "base.html" %}
-{% block title %}{{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}
-{% block meta_description %}جدیدترین اپیزودهای پادکست رادیو ۸ را بشنوید.{% endblock %}
-{% block og_title %}{{ site_setting.site_title|default:"رادیو ۸" }}{% endblock %}
-{% block og_description %}جدیدترین اپیزودهای پادکست رادیو ۸ را بشنوید.{% endblock %}
+{% block title %}{{ site_setting.site_title|default:"حاشیه بیت" }}{% endblock %}
+{% block meta_description %}جدیدترین اپیزودهای پادکست حاشیه بیت را بشنوید.{% endblock %}
+{% block og_title %}{{ site_setting.site_title|default:"حاشیه بیت" }}{% endblock %}
+{% block og_description %}جدیدترین اپیزودهای پادکست حاشیه بیت را بشنوید.{% endblock %}
+{% block body_attrs %}
+data-eitaa-back-button="off"
+data-welcome-popup="true"
+data-eitaa-url="{{ site_setting.eitaa_url|default:'' }}"
+data-bale-url="{{ site_setting.bale_url|default:'' }}"
+{% endblock %}
 {% block head_extra %}
     {% if site_setting.banner_image %}
         <link rel="preload" as="image" href="{{ site_setting.banner_image.url }}" />
     {% endif %}
 {% endblock %}
 {% block content %}
-<section class="hero {% if site_setting.banner_image %}has-banner{% endif %}">
+<!-- FIX 5: Landing page keeps only Hero then Latest Episodes -->
+<section class="hero hero-section {% if site_setting.banner_image %}has-banner{% endif %}">
     {% if site_setting.banner_image %}
         <picture class="hero__image">
             <img src="{{ site_setting.banner_image.url }}" alt="" loading="lazy" decoding="async" />
@@ -27,11 +34,9 @@
                 data-audio="{{ latest_episode.audio_file.url }}"
                 data-cover="{{ latest_episode.cover_image.url }}"
                 data-link="{% url 'episode_detail' latest_episode.pk %}"
-                data-podcast="{{ site_setting.site_title|default:"رادیو ۸" }}"
+                data-podcast="{{ site_setting.site_title|default:"حاشیه بیت" }}"
             >
                 <button class="btn btn--primary btn--sm js-episode-play" type="button">پخش آخرین اپیزود</button>
-                <a class="btn btn--ghost btn--sm" href="{% url 'episode_detail' latest_episode.pk %}">جزئیات</a>
-                <a class="btn btn--plain btn--sm" href="{% url 'episodes' %}">رفتن به فهرست</a>
             </div>
         {% else %}
             <div class="hero__actions">
@@ -41,63 +46,89 @@
     </div>
 </section>
 
-<section class="section" id="episodes">
+<section class="section latest-episodes" id="episodes">
     <div class="container">
         <div class="section__header">
-            <h2>آخرین اپیزودها</h2>
+            <h2>آخرین اپیزود</h2>
         </div>
-        <div class="episode-grid">
-            {% for episode in page_obj %}
+        <div class="episode-grid episode-grid--landing">
+            {% if latest_episode %}
                 <article
-                    class="episode-card"
+                    class="episode-card episode-card--landing"
                     data-episode
-                    data-episode-id="{{ episode.pk }}"
-                    data-title="{{ episode.title }}"
-                    data-audio="{{ episode.audio_file.url }}"
-                    data-cover="{{ episode.cover_image.url }}"
-                    data-link="{% url 'episode_detail' episode.pk %}"
-                    data-podcast="{{ site_setting.site_title|default:"رادیو ۸" }}"
+                    data-episode-id="{{ latest_episode.pk }}"
+                    data-title="{{ latest_episode.title }}"
+                    data-audio="{{ latest_episode.audio_file.url }}"
+                    data-cover="{{ latest_episode.cover_image.url }}"
+                    data-link="{% url 'episode_detail' latest_episode.pk %}"
+                    data-podcast="{{ site_setting.site_title|default:"حاشیه بیت" }}"
                 >
                     <div class="episode-card__media">
-                        <a href="{% url 'episode_detail' episode.pk %}" class="episode-card__image-link">
-                            <img src="{{ episode.cover_image.url }}" alt="{{ episode.title }}" loading="lazy" decoding="async" {% if forloop.first %}fetchpriority="high"{% endif %} />
+                        <a href="{% url 'episode_detail' latest_episode.pk %}" class="episode-card__image-link">
+                            <img src="{{ latest_episode.cover_image.url }}" alt="{{ latest_episode.title }}" loading="eager" decoding="async" fetchpriority="high" />
                         </a>
                     </div>
                     <div class="episode-card__body">
                         <div class="episode-card__meta">
-                            {% if episode.duration_display %}
-                                <span class="episode-card__duration">{{ episode.duration_display }}</span>
+                            {% if latest_episode.duration_display %}
+                                <span class="episode-card__duration">{{ latest_episode.duration_display }}</span>
                             {% endif %}
-                            <span class="episode-card__date js-date" data-date="{{ episode.created_at|date:"c" }}">
-                                {{ episode.created_at|date:"j F Y" }}
+                            <span class="episode-card__date js-date" data-date="{{ latest_episode.created_at|date:"c" }}">
+                                {{ latest_episode.created_at|date:"j F Y" }}
                             </span>
-                            <span class="episode-card__stat episode-card__stat--view">{{ episode.view_count_display }} بازدید</span>
-                            <span class="episode-card__stat episode-card__stat--play">{{ episode.play_count_display }} پخش</span>
+                            <span class="episode-card__stat episode-card__stat--view">{{ latest_episode.view_count_display }} بازدید</span>
+                            <span class="episode-card__stat episode-card__stat--play">{{ latest_episode.play_count_display }} پخش</span>
                         </div>
-                        <h3><a href="{% url 'episode_detail' episode.pk %}">{{ episode.title }}</a></h3>
-                        <p>{{ episode.description|truncatewords:22 }}</p>
+                        <h3><a href="{% url 'episode_detail' latest_episode.pk %}">{{ latest_episode.title }}</a></h3>
+                        <p>{{ latest_episode.description|truncatewords:28 }}</p>
                         <div class="episode-card__controls">
-                            <button class="btn btn--ghost btn--sm" type="button" onclick="location.href='{% url 'episode_detail' episode.pk %}'">جزئیات</button>
                             <button class="btn btn--primary btn--sm js-episode-play" type="button" aria-label="پخش اپیزود">پخش</button>
+                            <a class="btn btn--ghost btn--sm" href="{% url 'episode_detail' latest_episode.pk %}">دیدن صفحه اپیزود</a>
                         </div>
                     </div>
                 </article>
-            {% empty %}
+            {% else %}
                 <p>فعلاً اپیزودی منتشر نشده. کمی بعد دوباره سر بزنید.</p>
-            {% endfor %}
+            {% endif %}
         </div>
-
-        {% if page_obj.paginator.num_pages > 1 %}
-            <nav class="pagination" aria-label="Episode pages">
-                {% if page_obj.has_previous %}
-                    <a class="pagination__link" href="?page={{ page_obj.previous_page_number }}">قبلی</a>
-                {% endif %}
-                <span class="pagination__current">صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
-                {% if page_obj.has_next %}
-                    <a class="pagination__link" href="?page={{ page_obj.next_page_number }}">بعدی</a>
-                {% endif %}
-            </nav>
-        {% endif %}
+        <div class="latest-episodes__cta">
+            <a class="btn btn--primary latest-episodes__cta-btn" href="{% url 'episodes' %}">
+                شنیدن اپیزود های قبلی
+            </a>
+        </div>
     </div>
 </section>
+
+<div class="welcome-modal js-welcome-modal" aria-hidden="true" role="dialog" aria-label="راه‌های دنبال کردن حاشیه بیت">
+    <div class="welcome-modal__backdrop js-welcome-close" tabindex="-1"></div>
+    <div class="welcome-modal__dialog" role="document">
+        <button class="welcome-modal__close js-welcome-close" type="button" aria-label="بستن">×</button>
+        <div class="welcome-modal__content">
+            <h2 class="welcome-modal__greeting">
+                سلام <span class="js-eitaa-user-name">کاربر عزیز</span> 👋
+            </h2>
+            <p class="welcome-modal__text">
+                خوش اومدی به مینی اپ رسمی حاشیه بیت.🥳
+            </p>
+            <p class="welcome-modal__text">
+                قبل از هرچیزی حتما توی کانال بله و ایتای ما جوین بده تا از اطلاع رسانی ها باخبر بشی.🥰🥰
+            </p>
+        </div>
+        <div class="welcome-modal__actions">
+            {% if site_setting.eitaa_url %}
+                <button class="btn btn--channel-eitaa js-welcome-link" type="button" data-url="{{ site_setting.eitaa_url }}">
+                    ورود به ایتا
+                </button>
+            {% endif %}
+            {% if site_setting.bale_url %}
+                <button class="btn btn--channel-bale js-welcome-link" type="button" data-url="{{ site_setting.bale_url }}">
+                    ورود به بله
+                </button>
+            {% endif %}
+        </div>
+        <div class="welcome-modal__footer">
+            <button class="btn btn--ghost welcome-modal__dismiss js-welcome-close" type="button">بستن</button>
+        </div>
+    </div>
+</div>
 {% endblock %}
